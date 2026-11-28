@@ -17,7 +17,7 @@ export default function StrokeLetter({ text, color = "#202d4f", className = "" }
       preserveAspectRatio="xMidYMid meet"
     >
       {data.paths.map((path, index) =>
-        path.dot ? (
+        "dot" in path ? (
           <circle
             key={`dot-${index}`}
             cx={path.dot.cx}

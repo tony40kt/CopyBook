@@ -1,4 +1,3 @@
-import React from "react";
 // 引入活動期間邊界，以及獲取每日 CSV 題目的核心函式
 import { getPlanBounds, getChallengeForDate } from "../data/dailyChallengePlan";
 

@@ -9,7 +9,6 @@ function truncateText(text = "") {
 }
 
 export default function LevelMap({
-  groupId,
   groupTitle,
   items,
   currentIndex,

@@ -102,13 +102,28 @@ export interface DoodleEvaluationResult {
   profileId: string;
 }
 
+/** 畫布評測回傳值（寫字或塗鴉，附筆跡統計）。 */
+export interface CanvasEvaluation {
+  mode: string;
+  passed: boolean;
+  score: number;
+  starThresholds: number[];
+  toleranceLabel?: string;
+  coverage?: number;
+  precision?: number;
+  containment?: number;
+  activity?: number;
+  spread?: number;
+  control?: number;
+  strokeCount?: number;
+  pointCount?: number;
+  [key: string]: unknown;
+}
+
 /** WritingCanvas 透過 ref 提供的指令式 API。 */
 export interface StrokeCanvasApi {
   clearCanvas: () => void;
-  evaluateTracing: () => (WritingEvaluationResult | DoodleEvaluationResult) & {
-    strokeCount?: number;
-    pointCount?: number;
-  };
+  evaluateTracing: () => CanvasEvaluation | null;
   getStrokeData: () => { canvasSize: CanvasSize; strokes: Stroke[] };
 }
 

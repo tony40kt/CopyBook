@@ -16,15 +16,44 @@ import {
   drawLetterStrokes,
   hasLetterGuide,
 } from "../lib/strokeOrderRenderer";
+import type {
+  CurriculumItem,
+  Stroke,
+  StrokeCanvasApi,
+  StrokePoint,
+} from "../types";
 
-const DEFAULT_CANVAS = {
+interface WritingCanvasProps {
+  item: CurriculumItem | null;
+  practiceMode: "writing" | "doodle";
+  brushSize: number;
+  brushColor: string;
+  gridType: string;
+  toleranceLevel: string;
+  clearSignal: number;
+  showStrokeOrder?: boolean;
+}
+
+interface CanvasMetrics {
+  cssWidth: number;
+  cssHeight: number;
+  dpr: number;
+}
+
+const DEFAULT_CANVAS: CanvasMetrics = {
   cssWidth: 320,
   cssHeight: 200,
   dpr: 1,
 };
 const SHANTELL_FONT_DESCRIPTOR = '500 48px "Shantell Sans"';
 
-function createStroke(point, brushSize, brushColor, mode, pointerType) {
+function createStroke(
+  point: StrokePoint,
+  brushSize: number,
+  brushColor: string,
+  mode: "writing" | "doodle",
+  pointerType: string
+): Stroke {
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     mode,
@@ -35,7 +64,7 @@ function createStroke(point, brushSize, brushColor, mode, pointerType) {
   };
 }
 
-function drawStroke(ctx, stroke) {
+function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke): void {
   const points = stroke?.points || [];
   if (!ctx || !points.length) return;
 
@@ -67,7 +96,8 @@ function drawStroke(ctx, stroke) {
   ctx.restore();
 }
 
-const WritingCanvas = forwardRef(function WritingCanvas(
+const WritingCanvas = forwardRef<StrokeCanvasApi, WritingCanvasProps>(
+  function WritingCanvas(
   {
     item,
     practiceMode,
@@ -80,12 +110,12 @@ const WritingCanvas = forwardRef(function WritingCanvas(
   },
   ref
 ) {
-  const wrapperRef = useRef(null);
-  const canvasRef = useRef(null);
-  const strokesRef = useRef([]);
-  const activeStrokeRef = useRef(null);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const strokesRef = useRef<Stroke[]>([]);
+  const activeStrokeRef = useRef<Stroke | null>(null);
   const guideFontReadyRef = useRef(false);
-  const [canvasSize, setCanvasSize] = useState(DEFAULT_CANVAS);
+  const [canvasSize, setCanvasSize] = useState<CanvasMetrics>(DEFAULT_CANVAS);
   const [guideFontReady, setGuideFontReady] = useState(false);
   const [guideFontError, setGuideFontError] = useState(false);
   const [, setStrokeVersion] = useState(0);
