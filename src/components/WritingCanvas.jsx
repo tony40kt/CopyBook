@@ -11,6 +11,11 @@ import { buildGuideLayout, drawGuideText } from "../lib/evaluation/buildGuideLay
 import { evaluateWriting } from "../lib/evaluation/evaluateWriting";
 import { evaluateDoodle } from "../lib/evaluation/evaluateDoodle";
 import { getProfileId } from "../lib/evaluation/profiles";
+import {
+  drawStrokeOrder,
+  drawLetterStrokes,
+  hasLetterGuide,
+} from "../lib/strokeOrderRenderer";
 
 const DEFAULT_CANVAS = {
   cssWidth: 320,
@@ -63,7 +68,16 @@ function drawStroke(ctx, stroke) {
 }
 
 const WritingCanvas = forwardRef(function WritingCanvas(
-  { item, practiceMode, brushSize, brushColor, gridType, toleranceLevel, clearSignal },
+  {
+    item,
+    practiceMode,
+    brushSize,
+    brushColor,
+    gridType,
+    toleranceLevel,
+    clearSignal,
+    showStrokeOrder = true,
+  },
   ref
 ) {
   const wrapperRef = useRef(null);
@@ -154,10 +168,25 @@ const WritingCanvas = forwardRef(function WritingCanvas(
         height: cssHeight,
       });
 
-      drawGuideText(ctx, layout, {
-        fillStyle: practiceMode === "doodle" ? "#7f8ccf" : "#7a7a7a",
-        alpha: practiceMode === "doodle" ? 0.24 : 0.18,
-      });
+      // 英文單一字元：底字與筆順都由同一套筆順資料繪製，確保外形一致。
+      const useStrokeGuide =
+        practiceMode === "writing" &&
+        effectiveItem.language === "english" &&
+        effectiveItem.unit === "char" &&
+        hasLetterGuide(effectiveItem.text);
+
+      if (useStrokeGuide) {
+        drawLetterStrokes(ctx, {
+          letter: effectiveItem.text,
+          layout,
+          color: "rgba(122, 122, 122, 0.55)",
+        });
+      } else {
+        drawGuideText(ctx, layout, {
+          fillStyle: practiceMode === "doodle" ? "#7f8ccf" : "#7a7a7a",
+          alpha: practiceMode === "doodle" ? 0.24 : 0.18,
+        });
+      }
 
       if (practiceMode === "doodle") {
         ctx.save();
@@ -167,10 +196,20 @@ const WritingCanvas = forwardRef(function WritingCanvas(
         ctx.strokeRect(24, layout.y + 20, cssWidth - 48, cssHeight - layout.y - 34);
         ctx.restore();
       }
+
+      // 英文字母筆順提示：只在寫字模式下、單一字元時顯示。
+      if (
+        showStrokeOrder &&
+        practiceMode === "writing" &&
+        effectiveItem.language === "english" &&
+        effectiveItem.unit === "char"
+      ) {
+        drawStrokeOrder(ctx, { letter: effectiveItem.text, layout });
+      }
     }
 
     strokesRef.current.forEach((stroke) => drawStroke(ctx, stroke));
-  }, [canvasSize, effectiveItem, getCtx, gridType, practiceMode]);
+  }, [canvasSize, effectiveItem, getCtx, gridType, practiceMode, showStrokeOrder]);
 
   const clearCanvas = useCallback(() => {
     strokesRef.current = [];
@@ -228,7 +267,7 @@ const WritingCanvas = forwardRef(function WritingCanvas(
         ? evaluateDoodle(evaluationInput)
         : evaluateWriting(evaluationInput);
 
-    return {
+    const detailed = {
       ...result,
       strokeCount: strokesRef.current.length,
       pointCount: strokesRef.current.reduce(
@@ -236,6 +275,13 @@ const WritingCanvas = forwardRef(function WritingCanvas(
         0
       ),
     };
+
+    // 供診斷與日後統計使用；不改變評分流程。
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("copybook-eval", { detail: detailed }));
+    }
+
+    return detailed;
   }, [canvasSize, effectiveItem, practiceMode, toleranceLevel]);
 
   const getStrokeData = useCallback(() => {

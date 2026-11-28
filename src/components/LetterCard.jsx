@@ -1,3 +1,6 @@
+import StrokeLetter from "./StrokeLetter";
+import { canRenderStrokeLetter } from "../lib/strokeLetterSvg";
+
 const UNIT_LABELS = {
   char: "字元",
   word: "詞語",
@@ -38,7 +41,11 @@ export default function LetterCard({
             : "chinese-practice-letter"
         }`}
       >
-        {text}
+        {language === "english" && unit === "char" && canRenderStrokeLetter(text) ? (
+          <StrokeLetter text={text} />
+        ) : (
+          text
+        )}
       </div>
     </section>
   );

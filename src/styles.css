@@ -99,6 +99,13 @@ select {
   font-feature-settings: "calt" 1, "clig" 1;
 }
 
+.stroke-letter {
+  display: block;
+  width: auto;
+  height: 2.4rem;
+  margin: 4px auto 0;
+}
+
 .letter-display.chinese-practice-letter {
   font-family: "HK Standard Kai", "楷體", "DFKai-SB", "標楷體", serif;
   font-weight: 700;
@@ -147,6 +154,31 @@ button.secondary {
 
 button.secondary:hover {
   background: #566994;
+}
+
+.privacy-policy-link {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: #687aa9;
+  box-shadow: 0 4px 0 #4f608e, var(--shadow-sm);
+  color: #ffffff;
+  font-weight: 800;
+  text-decoration: none;
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.privacy-policy-link:hover {
+  transform: translateY(-1px);
+  background: #566994;
+}
+
+.privacy-policy-link:focus-visible {
+  outline: 3px solid rgba(79, 107, 255, 0.32);
+  outline-offset: 3px;
 }
 
 button.accent {

@@ -29,4 +29,5 @@ dist-ssr
 *.jks
 *.keystore
 *.p12
-key.properties
+key.properties# Local verification artifacts
+dev-preview/

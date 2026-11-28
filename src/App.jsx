@@ -16,7 +16,7 @@ import HomeBanner from "./components/HomeBanner";
 
 // 匯入評估、權限與廣告服務邏輯
 import { getToleranceOption, scoreToStars } from "./lib/evaluation/profiles";
-import { showRewardedAd } from "./services/admob";
+import { showAdPrivacyOptions, showRewardedAd } from "./services/admob";
 import {
   hasPurchasedProduct,
   isColorUnlocked,
@@ -67,6 +67,20 @@ const STORAGE_KEY = "copybook_v43_progress";
 const LEGACY_STORAGE_KEY = "copybook_v42_progress";
 const SETTINGS_VERSION = 2;
 const BRUSH_SIZE = 15;
+const STROKE_ORDER_KEY = "copybook_show_stroke_order";
+
+/**
+ * 讀取英文筆順提示開關，預設為開啟。
+ * @returns {boolean} 是否顯示筆順提示。
+ */
+function getSavedStrokeOrder() {
+  try {
+    const raw = localStorage.getItem(STROKE_ORDER_KEY);
+    return raw === null ? true : raw === "true";
+  } catch {
+    return true;
+  }
+}
 
 /**
  * 安全載入本機已儲存的學習進度
@@ -162,6 +176,7 @@ export default function App() {
   const [toleranceLevel, setToleranceLevel] = useState(
     savedProgress.toleranceLevel || "standard"
   );
+  const [showStrokeOrder, setShowStrokeOrder] = useState(getSavedStrokeOrder);
 
   // 每日挑戰地圖與目前挑戰日期。
   const [dailyYear, setDailyYear] = useState(2026);
@@ -396,6 +411,14 @@ export default function App() {
     .map((g) => g.id);
   console.log("[DEBUG] all group ids =", all);
 }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STROKE_ORDER_KEY, showStrokeOrder ? "true" : "false");
+    } catch (error) {
+      console.warn("[CopyBook] 儲存筆順提示設定失敗：", error);
+    }
+  }, [showStrokeOrder]);
 
   useEffect(() => {
     setSavedTtsRate(ttsRate);
@@ -683,6 +706,21 @@ export default function App() {
     }
   };
 
+  /** 顯示 AdMob 依法要求的隱私選項；非適用地區會提供明確回饋。 */
+  const handleOpenPrivacyOptions = async () => {
+    try {
+      const available = await showAdPrivacyOptions();
+      setMessage(
+        available
+          ? "已完成廣告隱私選項設定。"
+          : "此裝置目前沒有需要調整的廣告隱私選項。"
+      );
+    } catch (error) {
+      console.error("開啟廣告隱私選項失敗：", error);
+      setMessage("目前無法載入廣告隱私選項，請稍後再試。");
+    }
+  };
+
   /**
    * 驗證並兌換解鎖碼，依兌換結果顯示訊息並刷新權限。
    * @param {string} code 使用者輸入的解鎖碼。
@@ -942,11 +980,14 @@ export default function App() {
           onRequestUnlockColor={requestUnlockColor}
           onPurchaseAllColors={() => requestPurchase(PRODUCT_IDS.ALL_COLORS)}
           onRestorePurchases={handleRestorePurchases}
+          onOpenPrivacyOptions={handleOpenPrivacyOptions}
           onRedeemCode={handleRedeemCode}
           gridType={gridType}
           setGridType={setGridType}
           toleranceLevel={toleranceLevel}
           setToleranceLevel={setToleranceLevel}
+          showStrokeOrder={showStrokeOrder}
+          setShowStrokeOrder={setShowStrokeOrder}
           onResetProgress={resetProgress}
           onClose={closeSettings}
           bgmEnabled={bgmEnabled}
@@ -1182,6 +1223,7 @@ export default function App() {
                 gridType={gridType}
                 toleranceLevel={toleranceLevel}
                 clearSignal={clearSignal}
+                showStrokeOrder={showStrokeOrder}
               />
             </div>
           </div>
@@ -1270,6 +1312,7 @@ export default function App() {
               gridType={gridType}
               toleranceLevel={toleranceLevel}
               clearSignal={clearSignal}
+              showStrokeOrder={showStrokeOrder}
             />
           </div>
         </div>

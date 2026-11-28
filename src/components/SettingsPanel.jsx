@@ -45,11 +45,14 @@ export default function SettingsPanel({
   onRequestUnlockColor,
   onPurchaseAllColors,
   onRestorePurchases,
+  onOpenPrivacyOptions,
   onRedeemCode,
   gridType,
   setGridType,
   toleranceLevel,
   setToleranceLevel,
+  showStrokeOrder,
+  setShowStrokeOrder,
   onResetProgress,
   onClose,
   bgmEnabled,
@@ -119,6 +122,27 @@ export default function SettingsPanel({
         <div className="controls-row">
           <button type="button" className="accent" onClick={askRedeem}>
             🎟️ 輸入優惠碼
+          </button>
+        </div>
+      </div>
+
+      <div className="settings-block">
+        <h3>隱私權與廣告</h3>
+        <div className="controls-row">
+          <a
+            className="secondary privacy-policy-link"
+            href="https://github.com/tony40kt/CopyBook/blob/main/privacy.md"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            🔒 查看隱私權政策
+          </a>
+          <button
+            type="button"
+            className="secondary"
+            onClick={onOpenPrivacyOptions}
+          >
+            廣告隱私選項
           </button>
         </div>
       </div>
@@ -240,6 +264,23 @@ export default function SettingsPanel({
             <option value="relaxed">寬鬆</option>
           </select>
         </div>
+      </div>
+
+      <div className="settings-block">
+        <h3>英文筆順提示</h3>
+        <div className="controls-row">
+          <label style={{ minWidth: 88 }}>顯示筆順：</label>
+          <button
+            type="button"
+            className={showStrokeOrder ? "accent" : "secondary"}
+            onClick={() => setShowStrokeOrder?.(!showStrokeOrder)}
+          >
+            {showStrokeOrder ? "開啟中" : "已關閉"}
+          </button>
+        </div>
+        <p style={{ margin: "8px 0 0", color: "var(--muted)", fontSize: "0.85rem", fontWeight: 600 }}>
+          在英文字母練習時顯示每筆的起筆編號、虛線筆順與方向箭嘴。
+        </p>
       </div>
 
       <div className="settings-block danger-zone">
