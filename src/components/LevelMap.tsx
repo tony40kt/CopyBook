@@ -9,7 +9,7 @@ function truncateText(text = ""): string {
 }
 
 interface LevelMapProps {
-  groupId?: string;
+  groupId?: string | null;
   groupTitle: string;
   items: any[];
   currentIndex: number;

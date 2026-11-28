@@ -497,12 +497,12 @@ export default function App() {
       }
     } catch (error) {
       console.error("購買失敗：", error);
-      const errorText = String(error?.message || error || "").toLowerCase();
+      const errorText = String((error as any)?.message || error || "").toLowerCase();
       if (errorText.includes("cancel") || errorText.includes("取消")) {
         setMessage("你已取消購買。");
         return;
       }
-      setMessage(error?.message || "購買失敗，請稍後再試。");
+      setMessage((error as any)?.message || "購買失敗，請稍後再試。");
     }
   };
 
@@ -713,6 +713,11 @@ export default function App() {
         setMessage("目前無法取得評測結果，請清除後再試一次。");
         setLastResult(null);
         setScoreModalOpen(true);
+        return;
+      }
+
+      if (!current) {
+        setMessage("目前沒有可評分的關卡，請返回地圖重新選擇。");
         return;
       }
 
