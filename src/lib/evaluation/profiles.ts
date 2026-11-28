@@ -6,9 +6,9 @@ export interface ToleranceOption {
 }
 
 export const TOLERANCE_OPTIONS: ToleranceOption[] = [
-  { value: "strict", label: "嚴格", toleranceRadius: 2.5, scoreBias: -4 },
-  { value: "standard", label: "標準", toleranceRadius: 5, scoreBias: 0 },
-  { value: "relaxed", label: "寬鬆", toleranceRadius: 8, scoreBias: 6 },
+  { value: "strict", label: "嚴格", toleranceRadius: 4, scoreBias: -4 },
+  { value: "standard", label: "標準", toleranceRadius: 7, scoreBias: 0 },
+  { value: "relaxed", label: "寬鬆", toleranceRadius: 12, scoreBias: 8 },
 ];
 
 const TOLERANCE_MAP: Record<string, ToleranceOption> = Object.fromEntries(
@@ -35,6 +35,7 @@ export interface EvaluationProfileBase {
   maxOverflowRatio?: number;
   minStrokeCoverage?: number;
   maxInkRatio?: number;
+  maxGrossOverflowRatio?: number;
   minLengthRatio?: number;
   minCellCoverage?: number;
   minAreaRatio?: number;
@@ -52,13 +53,14 @@ const BASE_PROFILES: Record<string, EvaluationProfileBase> = {
     id: "writing-char",
     mode: "writing",
     unit: "char",
-    passThreshold: 55,
-    starThresholds: [55, 70, 85],
-    minCoverage: 0.65,
-    minPrecision: 0.78,
-    maxOverflowRatio: 0.22,
-    minStrokeCoverage: 0.7,
-    maxInkRatio: 2.2,
+    passThreshold: 45,
+    starThresholds: [45, 62, 80],
+    minCoverage: 0.55,
+    minPrecision: 0.6,
+    maxOverflowRatio: 0.4,
+    minStrokeCoverage: 0.6,
+    maxInkRatio: 2.8,
+    maxGrossOverflowRatio: 0.12,
     scoringWeights: {
       coverage: 0.5,
       precision: 0.3,
@@ -69,13 +71,14 @@ const BASE_PROFILES: Record<string, EvaluationProfileBase> = {
     id: "writing-word",
     mode: "writing",
     unit: "word",
-    passThreshold: 58,
-    starThresholds: [58, 72, 86],
-    minCoverage: 0.6,
-    minPrecision: 0.72,
-    maxOverflowRatio: 0.28,
-    minStrokeCoverage: 0.55,
-    maxInkRatio: 2.4,
+    passThreshold: 48,
+    starThresholds: [48, 65, 82],
+    minCoverage: 0.5,
+    minPrecision: 0.55,
+    maxOverflowRatio: 0.45,
+    minStrokeCoverage: 0.5,
+    maxInkRatio: 3.0,
+    maxGrossOverflowRatio: 0.16,
     scoringWeights: {
       coverage: 0.48,
       precision: 0.3,

@@ -1,6 +1,11 @@
 ﻿import { buildGuideLayout, drawGuideText } from "./buildGuideLayout";
 import { resolveEvaluationProfile } from "./profiles";
-import { drawLetterStrokes, hasLetterGuide } from "../strokeOrderRenderer";
+import {
+  computeLetterBox,
+  drawLetterStrokes,
+  hasLetterGuide,
+  mapStrokePoint,
+} from "../strokeOrderRenderer";
 import { getStrokeOrder } from "../../data/strokeOrder";
 import type {
   CanvasSize,
@@ -77,6 +82,48 @@ function dilateCanvas(source: HTMLCanvasElement, radius: number): HTMLCanvasElem
   }
 
   return out;
+}
+
+/**
+ * 沿筆畫中心線取樣，計算「有几多百分比嘅線段有墨跡」。
+ * 比面積覆蓋更能分辨「跟住條線寫」同「只係擦過」。
+ */
+function centrelineCoverage(
+  points: Array<[number, number]>,
+  mask: Uint8ClampedArray,
+  realWidth: number,
+  realHeight: number,
+  dpr: number,
+  threshold = ALPHA_MIN
+): number {
+  if (points.length < 2) {
+    const [x, y] = points[0] ?? [0, 0];
+    const px = Math.round(x * dpr);
+    const py = Math.round(y * dpr);
+    if (px < 0 || py < 0 || px >= realWidth || py >= realHeight) return 0;
+    return mask[(py * realWidth + px) * 4 + 3] > threshold ? 1 : 0;
+  }
+
+  let total = 0;
+  let covered = 0;
+
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const [x1, y1] = points[i];
+    const [x2, y2] = points[i + 1];
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    const steps = Math.max(2, Math.ceil(length / 2)); // 每 2 CSS px 取樣
+
+    for (let s = 0; s <= steps; s += 1) {
+      const t = s / steps;
+      const px = Math.round((x1 + (x2 - x1) * t) * dpr);
+      const py = Math.round((y1 + (y2 - y1) * t) * dpr);
+      if (px < 0 || py < 0 || px >= realWidth || py >= realHeight) continue;
+      total += 1;
+      if (mask[(py * realWidth + px) * 4 + 3] > threshold) covered += 1;
+    }
+  }
+
+  return total ? covered / total : 0;
 }
 
 function countMask(data: Uint8ClampedArray): number {
@@ -173,6 +220,9 @@ export function evaluateWriting({
   const guideDilated = dilateCanvas(guideCanvas, radius);
   const userDilated = dilateCanvas(userCanvas, radius);
   const userDilatedTight = dilateCanvas(userCanvas, strokeRadius);
+  // 寬鬆版：只捉「明顯畫錯位置」的墨跡（例如把 A 寫成 H 時多出的筆段）
+  const grossRadius = Math.max(radius, Math.round(profile.toleranceRadius * dpr * 2.2));
+  const guideGross = dilateCanvas(guideCanvas, grossRadius);
 
   const guideData = guideCtx.getImageData(0, 0, realWidth, realHeight).data;
   const userData = userCtx.getImageData(0, 0, realWidth, realHeight).data;
@@ -180,6 +230,9 @@ export function evaluateWriting({
     .getContext("2d")!
     .getImageData(0, 0, realWidth, realHeight).data;
   const userDilatedData = userDilated
+    .getContext("2d")!
+    .getImageData(0, 0, realWidth, realHeight).data;
+  const guideGrossData = guideGross
     .getContext("2d")!
     .getImageData(0, 0, realWidth, realHeight).data;
   const tightData = userDilatedTight
@@ -190,6 +243,7 @@ export function evaluateWriting({
   let matchedGuidePixels = 0;
   let userPixels = 0;
   let inkNearGuide = 0;
+  let grossOverflowPixels = 0;
 
   for (let index = 0; index < guideData.length; index += 4) {
     const isGuide = guideData[index + 3] > ALPHA_MIN;
@@ -202,6 +256,7 @@ export function evaluateWriting({
     if (isUser) {
       userPixels += 1;
       if (guideDilatedData[index + 3] > ALPHA_MIN) inkNearGuide += 1;
+      if (guideGrossData[index + 3] <= ALPHA_MIN) grossOverflowPixels += 1;
     }
   }
 
@@ -212,14 +267,21 @@ export function evaluateWriting({
   const overflowRatio = 1 - precision;
   const containment = 1 - overflowRatio;
   const inkRatio = userPixels / guidePixels;
+  const grossOverflowRatio = userPixels ? grossOverflowPixels / userPixels : 1;
 
-  // 逐筆覆蓋率：每一筆都必須被描到
+  // 逐筆覆蓋率：每一筆的中心線都必須被描到
   let strokeCoverage: number[] = [];
   if (useStrokeGuide) {
     const info = getStrokeOrder(item!.text) as unknown as {
+      case: "upper" | "lower";
       strokes: StrokeShape[];
     } | null;
     if (info) {
+      const box = computeLetterBox({
+        layout,
+        caseType: info.case,
+        letter: item!.text,
+      });
       strokeCoverage = info.strokes.map((_, strokeIndex) => {
         const canvas = createCanvas(realWidth, realHeight);
         const ctx = canvas.getContext("2d");
@@ -237,13 +299,12 @@ export function evaluateWriting({
         const data = ctx.getImageData(0, 0, realWidth, realHeight).data;
         const total = countMask(data);
         if (!total) return 0;
-        let covered = 0;
-        for (let index = 0; index < data.length; index += 4) {
-          if (data[index + 3] > ALPHA_MIN && tightData[index + 3] > ALPHA_MIN) {
-            covered += 1;
-          }
-        }
-        return covered / total;
+
+        // 以筆畫中心線取樣（用使用者墨跡的緊膨脹遮罩）
+        const shape = info.strokes[strokeIndex];
+        const pxPoints = shape.d.map(([u, v]) => mapStrokePoint(box, u, v));
+        // 用原始墨跡（不膨脹）量度中心線覆蓋，避免粗筆刷「掃過」就算描到
+        return centrelineCoverage(pxPoints, userData, realWidth, realHeight, dpr);
       });
     }
   }
@@ -252,11 +313,19 @@ export function evaluateWriting({
     ? Math.min(...strokeCoverage)
     : 1;
 
+  // 明顯偏離字形的墨跡直接扣分（避免寫錯字仍高分）
+  const grossPenalty = Math.max(
+    0.5,
+    1 - Math.max(0, grossOverflowRatio - (profile.maxGrossOverflowRatio ?? 0.12)) * 2
+  );
+
   const weights = profile.scoringWeights;
   let normalized =
     coverage * (weights.coverage ?? 0) +
     precision * (weights.precision ?? 0) +
     containment * (weights.containment ?? 0);
+
+  normalized *= grossPenalty;
 
   if (strokeCoverage.length) {
     normalized *= 0.55 + 0.45 * minStrokeCoverage;
@@ -273,6 +342,7 @@ export function evaluateWriting({
     score >= profile.passThreshold &&
     coverage >= (profile.minCoverage ?? 0) &&
     precision >= (profile.minPrecision ?? 0) &&
+    grossOverflowRatio <= (profile.maxGrossOverflowRatio ?? 0.12) &&
     overflowRatio <= (profile.maxOverflowRatio ?? 1) &&
     inkRatio <= maxInkRatio * 1.5 &&
     (!strokeCoverage.length || minStrokeCoverage >= (profile.minStrokeCoverage ?? 0.5));
@@ -291,6 +361,7 @@ export function evaluateWriting({
     containment,
     overflowRatio,
     inkRatio,
+    grossOverflowRatio,
     strokeCoverage,
     minStrokeCoverage,
     passThreshold: profile.passThreshold,

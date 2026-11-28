@@ -160,6 +160,7 @@ export interface WritingEvaluationResult {
   containment: number;
   overflowRatio: number;
   inkRatio: number;
+  grossOverflowRatio?: number;
   strokeCoverage: number[];
   minStrokeCoverage: number;
   passThreshold: number;
