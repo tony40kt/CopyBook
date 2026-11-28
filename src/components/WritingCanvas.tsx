@@ -17,14 +17,14 @@ import {
   hasLetterGuide,
 } from "../lib/strokeOrderRenderer";
 import type {
-  CurriculumItem,
+  PracticeItem,
   Stroke,
   StrokeCanvasApi,
   StrokePoint,
 } from "../types";
 
 interface WritingCanvasProps {
-  item: CurriculumItem | null;
+  item: PracticeItem | null;
   practiceMode: "writing" | "doodle";
   brushSize: number;
   brushColor: string;

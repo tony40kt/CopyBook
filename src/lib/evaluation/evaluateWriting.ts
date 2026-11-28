@@ -1,10 +1,10 @@
-import { buildGuideLayout, drawGuideText } from "./buildGuideLayout";
+﻿import { buildGuideLayout, drawGuideText } from "./buildGuideLayout";
 import { resolveEvaluationProfile } from "./profiles";
 import { drawLetterStrokes, hasLetterGuide } from "../strokeOrderRenderer";
 import { getStrokeOrder } from "../../data/strokeOrder";
 import type {
   CanvasSize,
-  CurriculumItem,
+  PracticeItem,
   Stroke,
   WritingEvaluationResult,
 } from "../../types";
@@ -93,7 +93,7 @@ export function evaluateWriting({
   canvasSize,
   toleranceLevel = "standard",
 }: {
-  item: CurriculumItem | null;
+  item: PracticeItem | null;
   strokes?: Stroke[];
   canvasSize?: Partial<CanvasSize>;
   toleranceLevel?: string;

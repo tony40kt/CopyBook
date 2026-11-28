@@ -48,6 +48,29 @@ export interface EvaluationConfig {
   segmentStrategy: "whole" | "perCharacter";
 }
 
+/** 可送入畫布與評分的最小題目結構（一般關卡與每日挑戰共用）。 */
+export interface PracticeItem {
+  id?: string;
+  text: string;
+  hint?: string;
+  language?: string;
+  unit?: string;
+  type?: string;
+  mode?: string;
+  supportedModes?: string[];
+  guide?: GuideStyle;
+  evaluation?: Partial<EvaluationConfig>;
+  segments?: Array<{ id: string; text: string }>;
+}
+
+/** 結果彈窗使用的完整評測資料。 */
+export interface LastEvaluationResult extends CanvasEvaluation {
+  stars?: number;
+  text?: string;
+  unit?: string;
+  language?: string;
+}
+
 /** 課程中的一個練習項目。 */
 export interface CurriculumItem {
   id: string;

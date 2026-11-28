@@ -1,3 +1,13 @@
+interface ControlsProps {
+  practiceMode?: string;
+  onPrev?: () => void;
+  onNext?: () => void;
+  onPronounce?: () => void;
+  onClear?: () => void;
+  onEncourage?: () => void;
+  onBackToGroups?: () => void;
+}
+
 export default function Controls({
   onPrev,
   onNext,
@@ -5,7 +15,7 @@ export default function Controls({
   onClear,
   onEncourage,
   onBackToGroups,
-}) {
+}: ControlsProps) {
   return (
     <aside className="controls-left">
       <button type="button" className="ctrl-btn" onClick={() => onPrev?.()}>

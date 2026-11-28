@@ -18,6 +18,16 @@
  * 注意：此檔只提供資料，未改動任何現有渲染或評分邏輯。
  */
 
+/** 單一筆畫：d 為 0~1 控制點折線，label 為編號位置；dot 表示圓點筆畫（i / j）。 */
+export interface StrokeShapeData {
+  d: number[][];
+  label: number[];
+  dot?: boolean;
+}
+
+/** 一個字母的筆順（多筆）。 */
+export type LetterStrokeData = StrokeShapeData[];
+
 /** 正規化方框相對 fontSize 的映射比例（upper / lower 共用，方便對齊基準線） */
 export const STROKE_ORDER_BOX = {
   upper: { widthRatio: 0.62, heightRatio: 0.78, offsetY: 0 },
@@ -25,7 +35,7 @@ export const STROKE_ORDER_BOX = {
 };
 
 /** 大寫字母 A-Z */
-const UPPER = {
+const UPPER: Record<string, LetterStrokeData> = {
   A: [
     { d: [[0.0, 1.0], [0.5, 0.0]], label: [0.02, 0.9] },
     { d: [[0.5, 0.0], [1.0, 1.0]], label: [0.86, 0.25] },
@@ -256,7 +266,7 @@ const UPPER = {
 };
 
 /** 小寫字母 a-z（0.42 = x-height 頂，1.0 = 基準線） */
-const LOWER = {
+const LOWER: Record<string, LetterStrokeData> = {
   a: [
     {
       d: [[0.78, 0.45], [0.62, 0.41], [0.42, 0.43], [0.26, 0.56], [0.22, 0.76], [0.34, 0.94], [0.56, 1.0], [0.74, 0.95], [0.78, 0.9]],
@@ -391,7 +401,10 @@ const LOWER = {
   ],
 };
 
-export const STROKE_ORDER = { upper: UPPER, lower: LOWER };
+export const STROKE_ORDER: {
+  upper: Record<string, LetterStrokeData>;
+  lower: Record<string, LetterStrokeData>;
+} = { upper: UPPER, lower: LOWER };
 
 /**
  * 依單一字元取得筆順資料。
@@ -399,7 +412,12 @@ export const STROKE_ORDER = { upper: UPPER, lower: LOWER };
  * @returns {{case: "upper"|"lower", strokes: Array<{d:number[][], label:number[]}>}|null}
  *          非英文字母或非單一字元時回傳 null。
  */
-export function getStrokeOrder(text) {
+export interface StrokeOrderInfo {
+  case: "upper" | "lower";
+  strokes: LetterStrokeData;
+}
+
+export function getStrokeOrder(text: string): StrokeOrderInfo | null {
   if (!text || text.length !== 1) return null;
   if (/[A-Z]/.test(text)) {
     return UPPER[text] ? { case: "upper", strokes: UPPER[text] } : null;

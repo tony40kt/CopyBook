@@ -8,6 +8,17 @@ function truncateText(text = "") {
   return text.length > 6 ? `${text.slice(0, 6)}…` : text;
 }
 
+interface LevelMapProps {
+  groupId?: string;
+  groupTitle: string;
+  items: any[];
+  currentIndex: number;
+  starsByLevel: Record<string, number>;
+  defaultPracticeMode: string;
+  onSelectLevel: (index: number) => void;
+  onBackToGroups: () => void;
+}
+
 export default function LevelMap({
   groupTitle,
   items,
@@ -16,7 +27,7 @@ export default function LevelMap({
   defaultPracticeMode,
   onSelectLevel,
   onBackToGroups,
-}) {
+}: LevelMapProps) {
   const isNormallyUnlocked = (idx) => {
     if (idx === 0) return true;
 

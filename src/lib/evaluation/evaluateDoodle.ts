@@ -1,6 +1,6 @@
-import { normalizeStrokeData } from "./normalizeStrokeData";
+﻿import { normalizeStrokeData } from "./normalizeStrokeData";
 import { resolveEvaluationProfile } from "./profiles";
-import type { CanvasSize, CurriculumItem, Stroke } from "../../types";
+import type { CanvasSize, PracticeItem, Stroke } from "../../types";
 
 export interface DoodleEvaluationResult {
   mode: "doodle";
@@ -25,7 +25,7 @@ export function evaluateDoodle({
   canvasSize,
   toleranceLevel = "standard",
 }: {
-  item: CurriculumItem | null;
+  item: PracticeItem | null;
   strokes?: Stroke[];
   canvasSize?: Partial<CanvasSize>;
   toleranceLevel?: string;

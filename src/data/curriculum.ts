@@ -38,6 +38,18 @@ const unlockZhAdvancedLayers = {
  * @param {Object} options 題目設定，包含 ID、文字、提示、語言、單位、模式與覆寫選項。
  * @returns {Object} 包含顯示、練習、評分及（單字題）分段資料的題目物件。
  */
+interface MakeItemOptions {
+  id: string;
+  text: string;
+  hint: string;
+  language: "english" | "chinese";
+  unit: "char" | "word";
+  mode?: "writing" | "doodle";
+  guide?: Record<string, unknown>;
+  evaluation?: Record<string, unknown>;
+  supportedModes?: string[];
+}
+
 const makeItem = ({
   id,
   text,
@@ -48,7 +60,7 @@ const makeItem = ({
   guide = {},
   evaluation = {},
   supportedModes,
-}) => ({
+}: MakeItemOptions) => ({
   id,
   text,
   char: text,
@@ -90,7 +102,13 @@ const makeItem = ({
  * @param {(text:string)=>string} hintBuilder 根據字母產生提示文字的函式。
  * @returns {Object[]} 依序排列的字母題目。
  */
-const makeLetters = (start, end, prefix, language, hintBuilder) =>
+const makeLetters = (
+  start: number,
+  end: number,
+  prefix: string,
+  language: "english" | "chinese",
+  hintBuilder: (text: string) => string
+) =>
   Array.from({ length: end - start + 1 }, (_, i) => {
     const code = start + i;
     const text = String.fromCharCode(code);
@@ -118,7 +136,20 @@ const makeLetters = (start, end, prefix, language, hintBuilder) =>
  * @param {Object} options 可選的模式、支援模式、提示樣式及評分覆寫。
  * @returns {Object[]} 依照輸入詞語順序建立的題目。
  */
-const makeWordItems = (prefix, words, language, hintBuilder, options = {}) => {
+interface MakeWordOptions {
+  mode?: "writing" | "doodle";
+  supportedModes?: string[];
+  guide?: Record<string, unknown>;
+  evaluation?: Record<string, unknown>;
+}
+
+const makeWordItems = (
+  prefix: string,
+  words: string[],
+  language: "english" | "chinese",
+  hintBuilder: (text: string) => string,
+  options: MakeWordOptions = {}
+) => {
   // 未指定模式時使用寫字；未指定支援清單時僅支援所選模式。
   const mode = options.mode || "writing";
   const supportedModes = options.supportedModes || [mode];
@@ -152,7 +183,7 @@ const makeWordItems = (prefix, words, language, hintBuilder, options = {}) => {
  * @param {string[]} chars 欲建立題目的中文字清單。
  * @returns {Object[]} 依照輸入文字順序建立的中文題目。
  */
-const makeZhItems = (prefix, chars) =>
+const makeZhItems = (prefix: string, chars: string[]) =>
   chars.map((text, index) =>
     makeItem({
       id: `${prefix}-${index + 1}`,

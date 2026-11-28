@@ -1,12 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import type { RefObject, SetStateAction, Dispatch } from "react";
-import type {
-  DoodleEvaluationResult,
-  StrokeCanvasApi,
-  WritingEvaluationResult,
-} from "../types";
+import type { LastEvaluationResult, StrokeCanvasApi } from "../types";
 
-export type EvaluationSnapshot = (WritingEvaluationResult | DoodleEvaluationResult) | null;
+export type EvaluationSnapshot = LastEvaluationResult | null;
 
 export interface PracticeSessionState {
   canvasApiRef: RefObject<StrokeCanvasApi | null>;
