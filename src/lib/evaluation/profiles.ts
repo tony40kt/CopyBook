@@ -1,14 +1,53 @@
-export const TOLERANCE_OPTIONS = [
+export interface ToleranceOption {
+  value: string;
+  label: string;
+  toleranceRadius: number;
+  scoreBias: number;
+}
+
+export const TOLERANCE_OPTIONS: ToleranceOption[] = [
   { value: "strict", label: "嚴格", toleranceRadius: 2.5, scoreBias: -4 },
   { value: "standard", label: "標準", toleranceRadius: 5, scoreBias: 0 },
   { value: "relaxed", label: "寬鬆", toleranceRadius: 8, scoreBias: 6 },
 ];
 
-const TOLERANCE_MAP = Object.fromEntries(
+const TOLERANCE_MAP: Record<string, ToleranceOption> = Object.fromEntries(
   TOLERANCE_OPTIONS.map((option) => [option.value, option])
 );
 
-const BASE_PROFILES = {
+export interface ScoringWeights {
+  coverage?: number;
+  precision?: number;
+  containment?: number;
+  activity?: number;
+  spread?: number;
+  control?: number;
+}
+
+export interface EvaluationProfileBase {
+  id: string;
+  mode: "writing" | "doodle";
+  unit: "char" | "word";
+  passThreshold: number;
+  starThresholds: number[];
+  minCoverage?: number;
+  minPrecision?: number;
+  maxOverflowRatio?: number;
+  minStrokeCoverage?: number;
+  maxInkRatio?: number;
+  minLengthRatio?: number;
+  minCellCoverage?: number;
+  minAreaRatio?: number;
+  scoringWeights: ScoringWeights;
+}
+
+export interface ResolvedEvaluationProfile extends EvaluationProfileBase {
+  toleranceLevel: string;
+  toleranceLabel: string;
+  toleranceRadius: number;
+}
+
+const BASE_PROFILES: Record<string, EvaluationProfileBase> = {
   "writing-char": {
     id: "writing-char",
     mode: "writing",
@@ -75,16 +114,23 @@ const BASE_PROFILES = {
   },
 };
 
-export function getToleranceOption(level = "standard") {
+export function getToleranceOption(level = "standard"): ToleranceOption {
   return TOLERANCE_MAP[level] || TOLERANCE_MAP.standard;
 }
 
-export function getProfileId({ mode = "writing", unit = "char" } = {}) {
+export function getProfileId({
+  mode = "writing",
+  unit = "char",
+}: { mode?: string; unit?: string } = {}): string {
   return `${mode}-${unit}`;
 }
 
-export function resolveEvaluationProfile(profileId, toleranceLevel = "standard") {
-  const baseProfile = BASE_PROFILES[profileId] || BASE_PROFILES["writing-char"];
+export function resolveEvaluationProfile(
+  profileId: string,
+  toleranceLevel = "standard"
+): ResolvedEvaluationProfile {
+  const baseProfile =
+    BASE_PROFILES[profileId] || BASE_PROFILES["writing-char"];
   const tolerance = getToleranceOption(toleranceLevel);
   const scoreBias = tolerance.scoreBias || 0;
 
@@ -100,7 +146,7 @@ export function resolveEvaluationProfile(profileId, toleranceLevel = "standard")
   };
 }
 
-export function scoreToStars(score, thresholds = [41, 46, 60]) {
+export function scoreToStars(score: number, thresholds: number[] = [55, 70, 85]): number {
   if (score >= thresholds[2]) return 3;
   if (score >= thresholds[1]) return 2;
   if (score >= thresholds[0]) return 1;

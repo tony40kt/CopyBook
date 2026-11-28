@@ -2,17 +2,29 @@ import { buildGuideLayout, drawGuideText } from "./buildGuideLayout";
 import { resolveEvaluationProfile } from "./profiles";
 import { drawLetterStrokes, hasLetterGuide } from "../strokeOrderRenderer";
 import { getStrokeOrder } from "../../data/strokeOrder";
+import type {
+  CanvasSize,
+  CurriculumItem,
+  Stroke,
+  WritingEvaluationResult,
+} from "../../types";
 
 const ALPHA_MIN = 8;
 
-function createCanvas(realWidth, realHeight) {
+interface StrokeShape {
+  d: number[][];
+  label: number[];
+  dot?: boolean;
+}
+
+function createCanvas(realWidth: number, realHeight: number): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
   canvas.width = realWidth;
   canvas.height = realHeight;
   return canvas;
 }
 
-function renderStrokes(ctx, strokes) {
+function renderStrokes(ctx: CanvasRenderingContext2D, strokes: Stroke[]): void {
   strokes.forEach((stroke) => {
     const points = stroke.points || [];
     if (!points.length) return;
@@ -46,7 +58,7 @@ function renderStrokes(ctx, strokes) {
  * 可分離式膨脹（先橫向再縱向），比逐像素圓形膨脹快得多，
  * 效果為方形膨脹，對「容忍半徑」用途已足夠。
  */
-function dilateCanvas(source, radius) {
+function dilateCanvas(source: HTMLCanvasElement, radius: number): HTMLCanvasElement {
   if (radius <= 0) return source;
 
   const { width, height } = source;
@@ -67,7 +79,7 @@ function dilateCanvas(source, radius) {
   return out;
 }
 
-function countMask(data) {
+function countMask(data: Uint8ClampedArray): number {
   let total = 0;
   for (let index = 3; index < data.length; index += 4) {
     if (data[index] > ALPHA_MIN) total += 1;
@@ -80,14 +92,22 @@ export function evaluateWriting({
   strokes = [],
   canvasSize,
   toleranceLevel = "standard",
-}) {
-  const { width = 0, height = 0, dpr = 1 } = canvasSize || {};
+}: {
+  item: CurriculumItem | null;
+  strokes?: Stroke[];
+  canvasSize?: Partial<CanvasSize>;
+  toleranceLevel?: string;
+}): WritingEvaluationResult {
+  const width = canvasSize?.width ?? 0;
+  const height = canvasSize?.height ?? 0;
+  const dpr = canvasSize?.dpr ?? 1;
+
   const profile = resolveEvaluationProfile(
     item?.evaluation?.profileId || "writing-char",
     toleranceLevel
   );
 
-  const baseResult = {
+  const baseResult: WritingEvaluationResult = {
     mode: "writing",
     passed: false,
     score: 0,
@@ -131,11 +151,11 @@ export function evaluateWriting({
   const useStrokeGuide =
     item?.language === "english" &&
     item?.unit === "char" &&
-    hasLetterGuide(item?.text);
+    hasLetterGuide(item?.text || "");
 
   if (useStrokeGuide) {
     drawLetterStrokes(guideCtx, {
-      letter: item.text,
+      letter: item!.text,
       layout,
       color: "#000000",
       opacity: 1,
@@ -148,7 +168,7 @@ export function evaluateWriting({
   renderStrokes(userCtx, strokes);
 
   const radius = Math.max(1, Math.round(profile.toleranceRadius * dpr));
-  // 逐筆檢查用更緊的半徑：避免「旁邊的筆畫」也算描到（例如只畫 a 的碗形卻算完成豎線）
+  // 逐筆檢查用更緊的半徑：避免「旁邊的筆畫」也算描到
   const strokeRadius = Math.max(1, Math.round(profile.toleranceRadius * dpr * 0.5));
   const guideDilated = dilateCanvas(guideCanvas, radius);
   const userDilated = dilateCanvas(userCanvas, radius);
@@ -157,10 +177,13 @@ export function evaluateWriting({
   const guideData = guideCtx.getImageData(0, 0, realWidth, realHeight).data;
   const userData = userCtx.getImageData(0, 0, realWidth, realHeight).data;
   const guideDilatedData = guideDilated
-    .getContext("2d")
+    .getContext("2d")!
     .getImageData(0, 0, realWidth, realHeight).data;
   const userDilatedData = userDilated
-    .getContext("2d")
+    .getContext("2d")!
+    .getImageData(0, 0, realWidth, realHeight).data;
+  const tightData = userDilatedTight
+    .getContext("2d")!
     .getImageData(0, 0, realWidth, realHeight).data;
 
   let guidePixels = 0;
@@ -190,13 +213,12 @@ export function evaluateWriting({
   const containment = 1 - overflowRatio;
   const inkRatio = userPixels / guidePixels;
 
-  // 逐筆覆蓋率：每一筆都必須被描到，避免只寫一筆都高分
-  let strokeCoverage = [];
-  const tightData = userDilatedTight
-    .getContext("2d")
-    .getImageData(0, 0, realWidth, realHeight).data;
+  // 逐筆覆蓋率：每一筆都必須被描到
+  let strokeCoverage: number[] = [];
   if (useStrokeGuide) {
-    const info = getStrokeOrder(item.text);
+    const info = getStrokeOrder(item!.text) as unknown as {
+      strokes: StrokeShape[];
+    } | null;
     if (info) {
       strokeCoverage = info.strokes.map((_, strokeIndex) => {
         const canvas = createCanvas(realWidth, realHeight);
@@ -205,7 +227,7 @@ export function evaluateWriting({
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.clearRect(0, 0, width, height);
         drawLetterStrokes(ctx, {
-          letter: item.text,
+          letter: item!.text,
           layout,
           color: "#000000",
           opacity: 1,
@@ -232,16 +254,14 @@ export function evaluateWriting({
 
   const weights = profile.scoringWeights;
   let normalized =
-    coverage * weights.coverage +
-    precision * weights.precision +
-    containment * weights.containment;
+    coverage * (weights.coverage ?? 0) +
+    precision * (weights.precision ?? 0) +
+    containment * (weights.containment ?? 0);
 
-  // 漏筆懲罰：最弱一筆的覆蓋率直接壓低總分
   if (strokeCoverage.length) {
     normalized *= 0.55 + 0.45 * minStrokeCoverage;
   }
 
-  // 墨量懲罰：畫得比底字多太多（亂塗）會扣分
   const maxInkRatio = profile.maxInkRatio ?? 2.2;
   if (inkRatio > maxInkRatio) {
     normalized *= Math.max(0.45, 1 - (inkRatio - maxInkRatio) * 0.2);
@@ -251,13 +271,13 @@ export function evaluateWriting({
 
   const passed =
     score >= profile.passThreshold &&
-    coverage >= profile.minCoverage &&
-    precision >= profile.minPrecision &&
-    overflowRatio <= profile.maxOverflowRatio &&
+    coverage >= (profile.minCoverage ?? 0) &&
+    precision >= (profile.minPrecision ?? 0) &&
+    overflowRatio <= (profile.maxOverflowRatio ?? 1) &&
     inkRatio <= maxInkRatio * 1.5 &&
     (!strokeCoverage.length || minStrokeCoverage >= (profile.minStrokeCoverage ?? 0.5));
 
-  // 未達門檻時，分數一律壓到及格線以下，令分數與結果一致（避免出現 68 分但「不合格」）
+  // 未達門檻時，分數一律壓到及格線以下
   if (!passed) {
     score = Math.min(score, profile.passThreshold - 1);
   }

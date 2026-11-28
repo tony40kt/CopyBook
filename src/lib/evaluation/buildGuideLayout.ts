@@ -1,11 +1,30 @@
+import type { GuideStyle } from "../../types";
+
 const DEFAULT_INNER_PADDING = 24;
 
-function getLetterSpacingPx(letterSpacing, fontSize) {
+export interface GuideLayoutResult {
+  text: string;
+  fontSize: number;
+  fontWeight: number;
+  fontFamily: string;
+  letterSpacingPx: number;
+  textWidth: number;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+function getLetterSpacingPx(letterSpacing: number | undefined, fontSize: number): number {
   if (!letterSpacing) return 0;
   return Math.max(0, fontSize * letterSpacing);
 }
 
-function measureTextWidth(ctx, text, letterSpacingPx) {
+function measureTextWidth(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  letterSpacingPx: number
+): number {
   if (!text) return 0;
   const baseWidth = ctx.measureText(text).width;
   const spacingWidth = Math.max(0, text.length - 1) * letterSpacingPx;
@@ -18,7 +37,13 @@ export function buildGuideLayout({
   guide = {},
   width,
   height,
-}) {
+}: {
+  ctx: CanvasRenderingContext2D;
+  text: string;
+  guide?: GuideStyle;
+  width: number;
+  height: number;
+}): GuideLayoutResult {
   const innerPadding = guide.innerPadding || DEFAULT_INNER_PADDING;
   const maxWidth = Math.max(40, width - innerPadding * 2);
   const maxHeight = Math.max(40, height - innerPadding * 2);
@@ -48,7 +73,6 @@ export function buildGuideLayout({
     }
   }
 
-  // Canvas 2D 沒有標準的 font-feature-settings API；指定正常字距，並讓字型引擎啟用字型預設 OpenType 替代字形。
   if ("fontKerning" in ctx) ctx.fontKerning = "normal";
   ctx.font = `${fontWeight} ${fontSize}px ${fontFamily}`;
 
@@ -66,7 +90,11 @@ export function buildGuideLayout({
   };
 }
 
-export function drawGuideText(ctx, layout, { fillStyle = "#000000", alpha = 1 } = {}) {
+export function drawGuideText(
+  ctx: CanvasRenderingContext2D,
+  layout: GuideLayoutResult,
+  { fillStyle = "#000000", alpha = 1 }: { fillStyle?: string; alpha?: number } = {}
+): void {
   if (!ctx || !layout?.text) return;
 
   ctx.save();

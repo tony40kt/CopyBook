@@ -1,7 +1,21 @@
 import { normalizeStrokeData } from "./normalizeStrokeData";
 import { resolveEvaluationProfile } from "./profiles";
+import type { CanvasSize, CurriculumItem, Stroke } from "../../types";
 
-function clamp(value, min, max) {
+export interface DoodleEvaluationResult {
+  mode: "doodle";
+  passed: boolean;
+  score: number;
+  activity: number;
+  spread: number;
+  control: number;
+  passThreshold: number;
+  starThresholds: number[];
+  toleranceLabel: string;
+  profileId: string;
+}
+
+function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
@@ -10,7 +24,12 @@ export function evaluateDoodle({
   strokes = [],
   canvasSize,
   toleranceLevel = "standard",
-}) {
+}: {
+  item: CurriculumItem | null;
+  strokes?: Stroke[];
+  canvasSize?: Partial<CanvasSize>;
+  toleranceLevel?: string;
+}): DoodleEvaluationResult {
   const profile = resolveEvaluationProfile(
     item?.evaluation?.profileId || "doodle-word",
     toleranceLevel
@@ -32,28 +51,31 @@ export function evaluateDoodle({
     };
   }
 
-  const activity = clamp(summary.totalLengthRatio / profile.minLengthRatio, 0, 1);
+  const minLengthRatio = profile.minLengthRatio ?? 0.85;
+  const minCellCoverage = profile.minCellCoverage ?? 0.18;
+  const minAreaRatio = profile.minAreaRatio ?? 0.06;
+
+  const activity = clamp(summary.totalLengthRatio / minLengthRatio, 0, 1);
   const spread = clamp(
-    (summary.occupiedCellRatio / profile.minCellCoverage +
-      summary.areaRatio / profile.minAreaRatio) /
-      2,
+    (summary.occupiedCellRatio / minCellCoverage + summary.areaRatio / minAreaRatio) / 2,
     0,
     1
   );
   const centered = clamp(1 - summary.centerDistanceRatio, 0, 1);
   const multiStrokeBonus = clamp(summary.strokeCount / 4, 0, 1);
-  const control = clamp((centered * 0.65) + (multiStrokeBonus * 0.35), 0, 1);
+  const control = clamp(centered * 0.65 + multiStrokeBonus * 0.35, 0, 1);
 
+  const weights = profile.scoringWeights;
   const weightedScore =
-    activity * profile.scoringWeights.activity +
-    spread * profile.scoringWeights.spread +
-    control * profile.scoringWeights.control;
+    activity * (weights.activity ?? 0) +
+    spread * (weights.spread ?? 0) +
+    control * (weights.control ?? 0);
 
   const score = Math.max(0, Math.min(100, Math.round(weightedScore * 100)));
   const passed =
     score >= profile.passThreshold &&
-    summary.totalLengthRatio >= profile.minLengthRatio * 0.45 &&
-    summary.occupiedCellRatio >= profile.minCellCoverage * 0.55;
+    summary.totalLengthRatio >= minLengthRatio * 0.45 &&
+    summary.occupiedCellRatio >= minCellCoverage * 0.55;
 
   return {
     mode: "doodle",

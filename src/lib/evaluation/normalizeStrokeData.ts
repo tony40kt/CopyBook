@@ -1,9 +1,26 @@
-function clamp(value, min, max) {
+import type { CanvasSize, Stroke } from "../../types";
+
+function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-export function normalizeStrokeData(strokes = [], canvasSize) {
-  const { width = 1, height = 1 } = canvasSize || {};
+export interface StrokeSummary {
+  pointCount: number;
+  strokeCount: number;
+  totalLength: number;
+  totalLengthRatio: number;
+  bounds: { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number } | null;
+  areaRatio: number;
+  occupiedCellRatio: number;
+  centerDistanceRatio: number;
+}
+
+export function normalizeStrokeData(
+  strokes: Stroke[] = [],
+  canvasSize?: Partial<CanvasSize>
+): StrokeSummary {
+  const width = canvasSize?.width ?? 1;
+  const height = canvasSize?.height ?? 1;
   const flatPoints = strokes.flatMap((stroke) => stroke.points || []);
 
   if (!flatPoints.length) {
@@ -24,7 +41,7 @@ export function normalizeStrokeData(strokes = [], canvasSize) {
   let maxX = Number.NEGATIVE_INFINITY;
   let maxY = Number.NEGATIVE_INFINITY;
   let totalLength = 0;
-  const occupiedCells = new Set();
+  const occupiedCells = new Set<string>();
   const columns = 4;
   const rows = 4;
 
