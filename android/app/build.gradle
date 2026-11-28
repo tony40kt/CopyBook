@@ -1,6 +1,23 @@
 apply plugin: 'com.android.application'
 
+def uploadStoreFile = System.getenv('COPYLAND_UPLOAD_KEYSTORE')
+def uploadStorePassword = System.getenv('COPYLAND_UPLOAD_STORE_PASSWORD')
+def uploadKeyAlias = System.getenv('COPYLAND_UPLOAD_KEY_ALIAS')
+def uploadKeyPassword = System.getenv('COPYLAND_UPLOAD_KEY_PASSWORD')
+def hasUploadSigning = [uploadStoreFile, uploadStorePassword, uploadKeyAlias, uploadKeyPassword].every { it }
+
 android {
+    signingConfigs {
+        if (hasUploadSigning) {
+            upload {
+                storeFile rootProject.file(uploadStoreFile)
+                storePassword uploadStorePassword
+                keyAlias uploadKeyAlias
+                keyPassword uploadKeyPassword
+            }
+        }
+    }
+
     // 專案的唯一應用程式識別識別碼與開發命名空間
     namespace "com.tony40kt.copybook"
     compileSdk rootProject.ext.compileSdkVersion
@@ -9,8 +26,8 @@ android {
         applicationId "com.tony40kt.copybook"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
-        versionName "2.1.2"
+        versionCode 12
+        versionName "2.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         
         aaptOptions {
@@ -21,6 +38,7 @@ android {
 
     buildTypes {
         release {
+            if (hasUploadSigning) signingConfig signingConfigs.upload
             // 🎯 【優化完成：解決 DEX 程式碼最佳化警告】
             // 1. 開啟 R8 編譯器的程式碼縮減與資源混淆功能，大幅縮減安裝包體積
             minifyEnabled true
