@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
 
 // 匯入核心課程、子元件與樣式表
@@ -43,6 +43,7 @@ import {
 // 偏好設定與練習進度 Hook
 import usePreferences from "./hooks/usePreferences";
 import useProgressStorage, { DEFAULT_PRACTICE_MODE } from "./hooks/useProgressStorage";
+import useEntitlements from "./hooks/useEntitlements";
 import { openTtsSettings } from "./services/systemSettings";
 
 // 核心整合：匯入每日挑戰題目與計畫日期資料。
@@ -151,8 +152,9 @@ export default function App() {
   const [message, setMessage] = useState("準備好了就開始練習吧！");
   const [lastStars, setLastStars] = useState(0);
 
-  // 權限由外部服務更新時遞增版本，以觸發畫面重新讀取權限。
-  const [, setEntitlementsVersion] = useState(0);
+  // 權益版本：購買、廣告解鎖、兌換碼或還原購買後遞增，觸發畫面重新讀取。
+  const { version: entitlementsVersion, refresh: refreshEntitlements } =
+    useEntitlements();
 
   const lang = languageKey ? curriculum[languageKey] : null;
   const groups = lang?.groups || [];
@@ -344,12 +346,8 @@ export default function App() {
   console.log("[DEBUG] all group ids =", all);
 }, []);
 
-  useEffect(() => {
-    const refreshEntitlements = () => setEntitlementsVersion((v) => v + 1);
-    window.addEventListener("copybook-entitlements-changed", refreshEntitlements);
-    return () =>
-      window.removeEventListener("copybook-entitlements-changed", refreshEntitlements);
-  }, []);
+  // entitlementsVersion 僅用於強制重新渲染，讓畫面重讀權益狀態。
+  void entitlementsVersion;
 
   // 課程與關卡解鎖條件及進度計算。
   /** 依 ID 從目前語言的課程清單尋找分類，找不到時回傳 undefined。 */
@@ -542,7 +540,7 @@ export default function App() {
 
       unlockColor(color);
       setBrushColor(color);
-      setEntitlementsVersion((v) => v + 1);
+      refreshEntitlements();
       setMessage("顏色已永久解鎖！");
     } catch (error) {
       console.error("解鎖顏色失敗：", error);
@@ -563,7 +561,7 @@ export default function App() {
         `購買成功\nrequested=${productId}\ngranted=${(result?.productIds || []).join(",")}`
       );
 
-      setEntitlementsVersion((v) => v + 1);
+      refreshEntitlements();
 
       if (productId === PRODUCT_IDS.ALL_COLORS) {
         setMessage("購買成功，全部筆色已永久解鎖！");
@@ -591,7 +589,7 @@ export default function App() {
       setMessage("正在恢復購買……");
       const result = await restorePurchases();
       window.alert(`恢復完成\nrestored=${(result?.restored || []).join(",")}`);
-      setEntitlementsVersion((v) => v + 1);
+      refreshEntitlements();
       setMessage("已完成恢復購買。");
     } catch (error) {
       console.error("恢復購買失敗：", error);
@@ -634,7 +632,7 @@ export default function App() {
       window.alert("解鎖成功：全部課程與關卡");
     }
 
-    setEntitlementsVersion((v) => v + 1);
+    refreshEntitlements();
   };
 
   // 關卡選取、筆跡操作、發音與評分流程。
@@ -663,7 +661,7 @@ export default function App() {
         }
 
         unlockLevelByAd(selectedLevel.id);
-        setEntitlementsVersion((v) => v + 1);
+        refreshEntitlements();
         setMessage("關卡已永久解鎖！");
       } catch (error) {
         console.error("解鎖關卡失敗：", error);
