@@ -40,8 +40,9 @@ import {
   setBgmVolumeImmediate,
 } from "./services/audioManager";
 
-// 偏好設定 Hook（背景音樂、TTS、筆順提示）
+// 偏好設定與練習進度 Hook
 import usePreferences from "./hooks/usePreferences";
+import useProgressStorage, { DEFAULT_PRACTICE_MODE } from "./hooks/useProgressStorage";
 import { openTtsSettings } from "./services/systemSettings";
 
 // 核心整合：匯入每日挑戰題目與計畫日期資料。
@@ -51,39 +52,8 @@ import { getDailyState, setDailyAdUnlocked, markDailyDone } from "./services/dai
 import "./styles.css";
 
 // 常數設定：儲存進度金鑰與預設參數
-const STORAGE_KEY = "copybook_v43_progress";
-const LEGACY_STORAGE_KEY = "copybook_v42_progress";
-const SETTINGS_VERSION = 2;
+
 const BRUSH_SIZE = 15;
-
-/**
- * 安全載入本機已儲存的學習進度
- * @returns {Object} 解析後的進度紀錄物件
- */
-function loadSavedProgress() {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch (error) {
-    console.warn("[CopyBook] 讀取本機進度失敗：", error);
-    return {};
-  }
-}
-
-/**
- * 標準化舊版關卡星星資料格式
- * @param {Object} storedStars - 本機讀出的舊版星星資料
- * @returns {Object} 標準化後的關卡索引物件
- */
-function normalizeStoredStars(storedStars = {}) {
-  return Object.fromEntries(
-    Object.entries(storedStars).map(([key, value]) => [
-      key.includes("::") ? key : `${key}::writing`,
-      value,
-    ])
-  );
-}
 
 /**
  * 首頁橫幅廣告外殼元件
@@ -117,7 +87,6 @@ function getTodayStr() {
  */
 export default function App() {
   const canvasApiRef = useRef(null);
-  const [savedProgress] = useState(loadSavedProgress);
 
   // 首次掛載時載入每日挑戰題庫；初始化函式會自行處理失敗並提供後備題目。
   useEffect(() => {
@@ -151,14 +120,22 @@ export default function App() {
   const [groupId, setGroupId] = useState(null);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // 練習外觀與評分設定。
-  const [brushColor, setBrushColor] = useState(savedProgress.brushColor || "#111111");
-  const [gridType, setGridType] = useState(savedProgress.gridType || "tian");
-  // 目前產品僅支援寫字模式；保留此欄位供既有進度格式及地圖元件使用。
-  const defaultPracticeMode = "writing";
-  const [toleranceLevel, setToleranceLevel] = useState(
-    savedProgress.toleranceLevel || "standard"
-  );
+  // 練習進度與書寫偏好（星星、完成數、筆色、格線、寬容度）。
+  const {
+    starsByLevel,
+    setStarsByLevel,
+    completedCount,
+    setCompletedCount,
+    brushColor,
+    setBrushColor,
+    gridType,
+    setGridType,
+    toleranceLevel,
+    setToleranceLevel,
+    clearStoredProgress,
+  } = useProgressStorage();
+
+  const defaultPracticeMode = DEFAULT_PRACTICE_MODE;
 
 
   // 每日挑戰地圖與目前挑戰日期。
@@ -172,12 +149,7 @@ export default function App() {
   const [modalStars, setModalStars] = useState(0);
   const [lastResult, setLastResult] = useState(null);
   const [message, setMessage] = useState("準備好了就開始練習吧！");
-  const [completedCount, setCompletedCount] = useState(savedProgress.completedCount || 0);
   const [lastStars, setLastStars] = useState(0);
-
-  const [starsByLevel, setStarsByLevel] = useState(
-    normalizeStoredStars(savedProgress.starsByLevel || {})
-  );
 
   // 權限由外部服務更新時遞增版本，以觸發畫面重新讀取權限。
   const [, setEntitlementsVersion] = useState(0);
@@ -364,29 +336,6 @@ export default function App() {
       handler.then((h) => h.remove());
     };
   }, [view, prevView]);
-
-  // 將可持續的練習進度及設定同步寫入本機儲存空間。
-  useEffect(() => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        settingsVersion: SETTINGS_VERSION,
-        starsByLevel,
-        completedCount,
-        brushColor,
-        gridType,
-        defaultPracticeMode,
-        toleranceLevel,
-        savedAt: new Date().toISOString(),
-      })
-    );
-  }, [
-    starsByLevel,
-    completedCount,
-    brushColor,
-    gridType,
-    toleranceLevel,
-  ]);
 
   useEffect(() => {
   const all = Object.values(curriculum)
@@ -894,14 +843,10 @@ export default function App() {
     );
     if (!confirmed) return;
 
-    setStarsByLevel({});
-    setCompletedCount(0);
+    clearStoredProgress();
     setLastStars(0);
     setLastResult(null);
     setScoreModalOpen(false);
-
-    localStorage.removeItem(STORAGE_KEY);
-    localStorage.removeItem(LEGACY_STORAGE_KEY);
 
     setMessage("練習進度已清除。");
   };
