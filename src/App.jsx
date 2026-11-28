@@ -44,6 +44,7 @@ import {
 import usePreferences from "./hooks/usePreferences";
 import useProgressStorage, { DEFAULT_PRACTICE_MODE } from "./hooks/useProgressStorage";
 import useEntitlements from "./hooks/useEntitlements";
+import useNavigation from "./hooks/useNavigation";
 import { openTtsSettings } from "./services/systemSettings";
 
 // 核心整合：匯入每日挑戰題目與計畫日期資料。
@@ -112,14 +113,27 @@ export default function App() {
 
   const [showTtsFixButton, setShowTtsFixButton] = useState(false);
 
-  // 畫面導覽狀態。
-  const [view, setView] = useState("language");
-  const [prevView, setPrevView] = useState("language");
-
-  // 課程、分類與目前關卡狀態。
-  const [languageKey, setLanguageKey] = useState(null);
-  const [groupId, setGroupId] = useState(null);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  // 畫面導覽與課程選取狀態。
+  const {
+    view,
+    setView,
+    prevView,
+    groupId,
+    currentIndex,
+    setCurrentIndex,
+    lang,
+    groups,
+    currentGroup,
+    items,
+    current,
+    openSettings,
+    closeSettings,
+    selectLanguage,
+    selectGroup,
+    goHome,
+    goGroups,
+    goMap,
+  } = useNavigation();
 
   // 練習進度與書寫偏好（星星、完成數、筆色、格線、寬容度）。
   const {
@@ -155,12 +169,6 @@ export default function App() {
   // 權益版本：購買、廣告解鎖、兌換碼或還原購買後遞增，觸發畫面重新讀取。
   const { version: entitlementsVersion, refresh: refreshEntitlements } =
     useEntitlements();
-
-  const lang = languageKey ? curriculum[languageKey] : null;
-  const groups = lang?.groups || [];
-  const currentGroup = groups.find((group) => group.id === groupId) || null;
-  const items = currentGroup?.items || [];
-  const current = items[currentIndex] || null;
 
   const currentDailyChallenge = activeDailyDate
     ? getChallengeForDate(activeDailyDate)
@@ -337,7 +345,7 @@ export default function App() {
     return () => {
       handler.then((h) => h.remove());
     };
-  }, [view, prevView]);
+  }, [view, prevView, setView]);
 
   useEffect(() => {
   const all = Object.values(curriculum)
@@ -450,67 +458,40 @@ export default function App() {
     return getLevelBestStars(previousLevel) >= 1;
   };
 
-  // 語言、分類、地圖及設定畫面之間的導覽操作。
-  /** 記錄目前畫面後開啟設定，供返回操作恢復原畫面。 */
-  const openSettings = () => {
-    setPrevView(view);
-    setView("settings");
-  };
-
-  /** 關閉設定並返回先前畫面；缺少紀錄時回到語言選擇頁。 */
-  const closeSettings = () => {
-    setView(prevView || "language");
-  };
-
-  /**
-   * 選擇語言並重設課程導覽狀態。
-   * @param {string} key curriculum 中的語言索引鍵。
-   */
+  // 導覽動作：狀態轉換由 useNavigation 負責，這裡只加提示訊息與解鎖檢查。
+  /** 選擇語言並重設課程導覽狀態。 @param {string} key curriculum 語言索引鍵 */
   const toLanguage = (key) => {
-    setLanguageKey(key);
-    setGroupId(null);
-    setCurrentIndex(0);
+    selectLanguage(key);
     setLastStars(0);
     setMessage("請選擇一個課程開始練習。");
-    setView("groups");
   };
 
-  /**
-   * 進入已解鎖的課程分類地圖；無效或未解鎖的分類不改變畫面。
-   * @param {string} id 課程分類 ID。
-   */
+  /** 進入已解鎖的課程分類地圖；無效或未解鎖的分類不改變畫面。 */
   const toGroup = (id) => {
     const group = groups.find((item) => item.id === id);
     if (!group || !isGroupUnlocked(group)) return;
 
-    setGroupId(id);
-    setCurrentIndex(0);
+    selectGroup(id);
     setLastStars(0);
     setMessage(`已進入「${group.title}」關卡地圖。`);
-    setView("map");
   };
 
   /** 返回語言首頁並清除目前選取的語言、分類及關卡狀態。 */
   const backToHome = () => {
-    setView("language");
-    setLanguageKey(null);
-    setGroupId(null);
-    setCurrentIndex(0);
+    goHome();
     setLastStars(0);
     setMessage("準備好了就開始練習吧！");
   };
 
   /** 從地圖返回分類清單，並清除分類內的關卡索引。 */
   const backToGroups = () => {
-    setView("groups");
-    setGroupId(null);
-    setCurrentIndex(0);
+    goGroups();
     setLastStars(0);
   };
 
   /** 從練習畫面返回目前分類的關卡地圖。 */
   const goToMap = () => {
-    setView("map");
+    goMap();
   };
 
   // 獎勵廣告、商店購買與解鎖碼操作。
