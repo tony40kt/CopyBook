@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
 
 // 匯入核心課程、子元件與樣式表
@@ -45,6 +45,7 @@ import usePreferences from "./hooks/usePreferences";
 import useProgressStorage, { DEFAULT_PRACTICE_MODE } from "./hooks/useProgressStorage";
 import useEntitlements from "./hooks/useEntitlements";
 import useNavigation from "./hooks/useNavigation";
+import usePracticeSession from "./hooks/usePracticeSession";
 import { openTtsSettings } from "./services/systemSettings";
 
 // 核心整合：匯入每日挑戰題目與計畫日期資料。
@@ -88,7 +89,20 @@ function getTodayStr() {
  * @returns {JSX.Element|null} 目前應顯示的應用程式畫面。
  */
 export default function App() {
-  const canvasApiRef = useRef(null);
+  // 練習工作階段（畫布 ref、清除訊號、評分視窗）。
+  const {
+    canvasApiRef,
+    clearSignal,
+    clearSessionCanvas,
+    scoreModalOpen,
+    setScoreModalOpen,
+    modalStars,
+    setModalStars,
+    lastResult,
+    setLastResult,
+    lastStars,
+    setLastStars,
+  } = usePracticeSession();
 
   // 首次掛載時載入每日挑戰題庫；初始化函式會自行處理失敗並提供後備題目。
   useEffect(() => {
@@ -158,13 +172,8 @@ export default function App() {
   const [dailyMonth, setDailyMonth] = useState(10);
   const [activeDailyDate, setActiveDailyDate] = useState(null);
 
-  // 練習執行期間的畫布、結果視窗及顯示訊息狀態。
-  const [clearSignal, setClearSignal] = useState(0);
-  const [scoreModalOpen, setScoreModalOpen] = useState(false);
-  const [modalStars, setModalStars] = useState(0);
-  const [lastResult, setLastResult] = useState(null);
+  // 顯示訊息（每個動作的狀態提示）。
   const [message, setMessage] = useState("準備好了就開始練習吧！");
-  const [lastStars, setLastStars] = useState(0);
 
   // 權益版本：購買、廣告解鎖、兌換碼或還原購買後遞增，觸發畫面重新讀取。
   const { version: entitlementsVersion, refresh: refreshEntitlements } =
@@ -309,7 +318,7 @@ export default function App() {
     setCurrentIndex(0);
     setLastStars(0);
     setView("daily-practice");
-    setClearSignal((s) => s + 1);
+    clearSessionCanvas();
   };
 
   // Android 返回鍵依畫面層級逐步返回；位於首頁時結束原生應用程式。
@@ -655,7 +664,7 @@ export default function App() {
     setLastStars(getLevelBestStars(selectedLevel));
     setView("practice");
     setMessage("沿著提示開始練習，完成後按下「我完成了」。");
-    setClearSignal((s) => s + 1);
+    clearSessionCanvas();
   };
 
   /** 循環切換至前一關；目標仍須符合目前的解鎖規則。 */
@@ -670,7 +679,7 @@ export default function App() {
 
     setCurrentIndex(nextIndex);
     setLastStars(getLevelBestStars(items[nextIndex]));
-    setClearSignal((s) => s + 1);
+    clearSessionCanvas();
   };
 
   /** 循環切換至下一關；鎖定時保留目前關卡並提示解鎖方式。 */
@@ -687,12 +696,12 @@ export default function App() {
 
     setCurrentIndex(nextIndex);
     setLastStars(getLevelBestStars(items[nextIndex]));
-    setClearSignal((s) => s + 1);
+    clearSessionCanvas();
   };
 
   /** 清空畫布並遞增訊號，通知畫布元件重設筆跡。 */
   const clearCanvas = () => {
-    setClearSignal((s) => s + 1);
+    clearSessionCanvas();
     setMessage("已清除，請重新練習！");
   };
 
