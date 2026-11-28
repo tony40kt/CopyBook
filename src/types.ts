@@ -1,0 +1,109 @@
+/**
+ * 共用型別定義。
+ * 由 JS 逐步遷移到 TS 期間，這裡集中放置跨模組共用的結構。
+ */
+
+/** 畫布上的一個取樣點（CSS px，相對畫布左上角）。 */
+export interface StrokePoint {
+  x: number;
+  y: number;
+  /** 取樣時間（毫秒） */
+  t: number;
+  pressure: number;
+  pointerType: string;
+}
+
+/** 一筆完整筆跡。 */
+export interface Stroke {
+  id: string;
+  mode: "writing" | "doodle";
+  color: string;
+  brushSize: number;
+  pointerType?: string;
+  points: StrokePoint[];
+}
+
+/** 畫布尺寸（CSS px + device pixel ratio）。 */
+export interface CanvasSize {
+  width: number;
+  height: number;
+  dpr: number;
+}
+
+/** 題目提示字的樣式設定。 */
+export interface GuideStyle {
+  fontFamily?: string;
+  fontWeight?: number;
+  fitMode?: string;
+  maxScale?: number;
+  letterSpacing?: number;
+  innerPadding?: number;
+}
+
+/** 評分設定。 */
+export interface EvaluationConfig {
+  profileId: string;
+  passThreshold: number;
+  starThresholds: [number, number, number] | number[];
+  segmentStrategy: "whole" | "perCharacter";
+}
+
+/** 課程中的一個練習項目。 */
+export interface CurriculumItem {
+  id: string;
+  text: string;
+  char: string;
+  hint: string;
+  language: "english" | "chinese";
+  unit: "char" | "word";
+  type: string;
+  mode: "writing" | "doodle";
+  supportedModes?: string[];
+  guide: GuideStyle;
+  evaluation: EvaluationConfig;
+  segments?: Array<{ id: string; text: string }>;
+}
+
+/** 課程分類的解鎖條件。 */
+export interface GroupUnlock {
+  type: "none" | "requireGroupsAllOneStar" | "requireZhLayersTwentyStars";
+  groups?: string[];
+  description?: string;
+}
+
+/** 課程分類。 */
+export interface CurriculumGroup {
+  id: string;
+  title: string;
+  description: string;
+  recommendedMode: "writing" | "doodle";
+  items: CurriculumItem[];
+  unlock: GroupUnlock;
+}
+
+/** 一個語言的課程資料。 */
+export interface CurriculumLanguage {
+  key: string;
+  label: string;
+  groups: CurriculumGroup[];
+}
+
+/** 寫字評分結果。 */
+export interface WritingEvaluationResult {
+  mode: "writing";
+  passed: boolean;
+  score: number;
+  coverage: number;
+  precision: number;
+  containment: number;
+  overflowRatio: number;
+  inkRatio: number;
+  strokeCoverage: number[];
+  minStrokeCoverage: number;
+  passThreshold: number;
+  starThresholds: number[];
+  toleranceLabel: string;
+  profileId: string;
+  strokeCount?: number;
+  pointCount?: number;
+}
