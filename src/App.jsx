@@ -46,11 +46,16 @@ import useProgressStorage, { DEFAULT_PRACTICE_MODE } from "./hooks/useProgressSt
 import useEntitlements from "./hooks/useEntitlements";
 import useNavigation from "./hooks/useNavigation";
 import usePracticeSession from "./hooks/usePracticeSession";
+import useDailyChallenge from "./hooks/useDailyChallenge";
 import { openTtsSettings } from "./services/systemSettings";
 
 // 核心整合：匯入每日挑戰題目與計畫日期資料。
-import { getChallengeForDate, getPlanBounds, initChallengePool } from "./data/dailyChallengePlan";
-import { getDailyState, setDailyAdUnlocked, markDailyDone } from "./services/dailyChallengeState";
+import { initChallengePool } from "./data/dailyChallengePlan";
+import {
+  getDailyState,
+  setDailyAdUnlocked,
+  markDailyDone,
+} from "./services/dailyChallengeState";
 
 import "./styles.css";
 
@@ -69,18 +74,6 @@ function HomePageWithBanner({ children }) {
       <HomeBanner />
     </div>
   );
-}
-
-/**
- * 取得裝置所在地的今日日期，格式為 YYYY-MM-DD，供每日挑戰比較使用。
- * @returns {string} 以當地年月日組成的日期字串。
- */
-function getTodayStr() {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
 }
 
 /**
@@ -167,10 +160,17 @@ export default function App() {
   const defaultPracticeMode = DEFAULT_PRACTICE_MODE;
 
 
-  // 每日挑戰地圖與目前挑戰日期。
-  const [dailyYear, setDailyYear] = useState(2026);
-  const [dailyMonth, setDailyMonth] = useState(10);
-  const [activeDailyDate, setActiveDailyDate] = useState(null);
+  // 每日挑戰地圖、顯示月份與目前挑戰日期。
+  const {
+    dailyYear,
+    dailyMonth,
+    activeDailyDate,
+    setActiveDailyDate,
+    currentDailyChallenge,
+    focusCurrentMonth,
+    shiftMonth,
+    getDailyCellStatus,
+  } = useDailyChallenge();
 
   // 顯示訊息（每個動作的狀態提示）。
   const [message, setMessage] = useState("準備好了就開始練習吧！");
@@ -178,10 +178,6 @@ export default function App() {
   // 權益版本：購買、廣告解鎖、兌換碼或還原購買後遞增，觸發畫面重新讀取。
   const { version: entitlementsVersion, refresh: refreshEntitlements } =
     useEntitlements();
-
-  const currentDailyChallenge = activeDailyDate
-    ? getChallengeForDate(activeDailyDate)
-    : null;
 
   /**
    * 建立關卡與練習模式組合成的進度索引鍵。
@@ -208,73 +204,10 @@ export default function App() {
   const groupTitle = currentGroup?.title || "";
   const toleranceLabel = getToleranceOption(toleranceLevel).label;
 
-  // 每日挑戰日期與地圖輔助邏輯。
-  const todayStr = getTodayStr();
-
-  /**
-   * 判斷每日挑戰日期格的狀態，優先處理未來與今日，再讀取過往解鎖紀錄。
-   * @param {string} dateStr YYYY-MM-DD 格式的日期。
-   * @returns {"future"|"today"|"past_done"|"past_unlocked"|"past_locked"} 日期狀態。
-   */
-  const getDailyCellStatus = (dateStr) => {
-    // 日期採固定 YYYY-MM-DD 格式，因此可直接以字串比較年月日先後。
-    if (dateStr > todayStr) return "future";
-    if (dateStr === todayStr) return "today";
-
-    // 僅過去日期需要讀取本機完成及廣告解鎖紀錄。
-    const s = getDailyState(dateStr);
-    if (s.done) return "past_done";
-    if (s.adUnlocked) return "past_unlocked";
-    return "past_locked";
-  };
-
-  /**
-   * 開啟每日挑戰地圖，並將顯示月份限制在計畫涵蓋期間內。
-   */
+  /** 開啟每日挑戰地圖：先把顯示月份對齊今天，再切換畫面。 */
   const openDailyMap = () => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth() + 1;
-
-    if (y < 2026 || (y === 2026 && m < 10)) {
-      setDailyYear(2026);
-      setDailyMonth(10);
-    } else if (y > 2027 || (y === 2027 && m > 9)) {
-      setDailyYear(2027);
-      setDailyMonth(9);
-    } else {
-      setDailyYear(y);
-      setDailyMonth(m);
-    }
-
+    focusCurrentMonth();
     setView("daily-map");
-  };
-
-  /**
-   * 依指定月數切換每日挑戰地圖月份，超出計畫範圍時不更新畫面。
-   * @param {number} delta 要移動的月份數，通常為 -1 或 1。
-   */
-  const shiftMonth = (delta) => {
-    let y = dailyYear;
-    let m = dailyMonth + delta;
-
-    if (m < 1) {
-      m = 12;
-      y -= 1;
-    } else if (m > 12) {
-      m = 1;
-      y += 1;
-    }
-
-    const { startDate, endDate } = getPlanBounds();
-    const nextYm = `${y}-${String(m).padStart(2, "0")}`;
-    const minYm = startDate.slice(0, 7);
-    const maxYm = endDate.slice(0, 7);
-    // 每日挑戰僅在計畫起訖月份內提供題目。
-    if (nextYm < minYm || nextYm > maxYm) return;
-
-    setDailyYear(y);
-    setDailyMonth(m);
   };
 
   /**
