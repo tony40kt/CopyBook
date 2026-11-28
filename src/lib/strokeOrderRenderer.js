@@ -8,46 +8,13 @@ const LOWER_X_START = 0.42;
 const LOWER_X_TOP_IN_BOX = 0.28;
 
 /**
- * 以與提示字相同的字型量度實際度量，令筆順圖層可精確疊在字上。
- * @param {CanvasRenderingContext2D} ctx 畫布
- * @param {{x:number,y:number,fontSize:number,fontWeight?:number,fontFamily?:string}} layout 提示字排版
- * @returns {{baseline:number,capHeight:number,ascenderHeight:number,xHeight:number}}
- */
-export function measureGuideMetrics(ctx, layout) {
-  const fontSize = layout?.fontSize || 48;
-  const weight = layout?.fontWeight || 700;
-  const family = layout?.fontFamily || '"Shantell Sans", system-ui, sans-serif';
-
-  ctx.save();
-  ctx.font = `${weight} ${fontSize}px ${family}`;
-
-  const box = ctx.measureText("H");
-  const fontAsc = box.fontBoundingBoxAscent ?? fontSize * 0.8;
-  const fontDesc = box.fontBoundingBoxDescent ?? fontSize * 0.2;
-  // drawGuideText 使用 textBaseline="middle"，基準線要由字型上下緣推算
-  const baseline = (layout?.y || 0) + (fontAsc - fontDesc) / 2;
-
-  const capHeight = ctx.measureText("H").actualBoundingBoxAscent || fontAsc * 0.72;
-  const ascenderHeight = Math.max(
-    ctx.measureText("b").actualBoundingBoxAscent || capHeight,
-    capHeight
-  );
-  const xHeight = ctx.measureText("x").actualBoundingBoxAscent || capHeight * 0.55;
-
-  const letterWidth = ctx.measureText("H").width;
-  ctx.restore();
-
-  return { baseline, capHeight, ascenderHeight, xHeight, letterWidth };
-}
-
-/**
  * 計算字母 0~1 座標對應的實際方框。
  * 大寫以 cap height 為高；小寫以 ascender 至 baseline 為高，
  * 並在 0.42 位置插入 x-height 折點，令 a/c/e 等字與字型完全貼合。
  */
 const boxCache = new Map();
 
-export function computeLetterBox({ ctx, layout, caseType = "upper", letter = "" }) {
+export function computeLetterBox({ layout, caseType = "upper", letter = "" }) {
   // 每次 pointermove 都會重繪；以字型參數快取方框，避免重複 measureText。
   const cacheKey = [
     letter,

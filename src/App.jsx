@@ -32,28 +32,16 @@ import {
 import { redeemCode } from "./services/redeemCode";
 
 // 匯入文字轉語音（TTS）功能模組。
-import {
-  isTtsAvailable,
-  speakText,
-  getSavedTtsRate,
-  setSavedTtsRate,
-  getSavedTtsVolume,
-  setSavedTtsVolume,
-  getSavedZhVoice,
-  setSavedZhVoice,
-} from "./services/tts";
+import { isTtsAvailable, speakText } from "./services/tts";
 
-// 匯入音效與背景音樂管理模組
+// 匯入音效與背景音樂管理模組（僅保留播放期間使用的函式）
 import {
-  getSavedBgmEnabled,
-  setSavedBgmEnabled,
-  getSavedVolume,
-  setSavedVolume,
-  playBgm,
-  pauseBgm,
   getCurrentBgmVolume,
   setBgmVolumeImmediate,
 } from "./services/audioManager";
+
+// 偏好設定 Hook（背景音樂、TTS、筆順提示）
+import usePreferences from "./hooks/usePreferences";
 import { openTtsSettings } from "./services/systemSettings";
 
 // 核心整合：匯入每日挑戰題目與計畫日期資料。
@@ -67,20 +55,6 @@ const STORAGE_KEY = "copybook_v43_progress";
 const LEGACY_STORAGE_KEY = "copybook_v42_progress";
 const SETTINGS_VERSION = 2;
 const BRUSH_SIZE = 15;
-const STROKE_ORDER_KEY = "copybook_show_stroke_order";
-
-/**
- * 讀取英文筆順提示開關，預設為開啟。
- * @returns {boolean} 是否顯示筆順提示。
- */
-function getSavedStrokeOrder() {
-  try {
-    const raw = localStorage.getItem(STROKE_ORDER_KEY);
-    return raw === null ? true : raw === "true";
-  } catch {
-    return true;
-  }
-}
 
 /**
  * 安全載入本機已儲存的學習進度
@@ -150,13 +124,22 @@ export default function App() {
     initChallengePool("/challenges.csv");
   }, []);
 
-  // 背景音樂與文字轉語音設定。
-  const [bgmEnabled, setBgmEnabled] = useState(getSavedBgmEnabled());
-  const [bgmVolume, setBgmVolume] = useState(getSavedVolume());
+  // 背景音樂、TTS 與筆順提示等偏好設定。
+  const {
+    bgmEnabled,
+    setBgmEnabled,
+    bgmVolume,
+    setBgmVolume,
+    ttsRate,
+    setTtsRate,
+    ttsVolume,
+    setTtsVolume,
+    zhVoice,
+    setZhVoice,
+    showStrokeOrder,
+    setShowStrokeOrder,
+  } = usePreferences();
 
-  const [ttsRate, setTtsRate] = useState(getSavedTtsRate());
-  const [ttsVolume, setTtsVolume] = useState(getSavedTtsVolume());
-  const [zhVoice, setZhVoice] = useState(getSavedZhVoice());
   const [showTtsFixButton, setShowTtsFixButton] = useState(false);
 
   // 畫面導覽狀態。
@@ -176,7 +159,7 @@ export default function App() {
   const [toleranceLevel, setToleranceLevel] = useState(
     savedProgress.toleranceLevel || "standard"
   );
-  const [showStrokeOrder, setShowStrokeOrder] = useState(getSavedStrokeOrder);
+
 
   // 每日挑戰地圖與目前挑戰日期。
   const [dailyYear, setDailyYear] = useState(2026);
@@ -413,50 +396,11 @@ export default function App() {
 }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STROKE_ORDER_KEY, showStrokeOrder ? "true" : "false");
-    } catch (error) {
-      console.warn("[CopyBook] 儲存筆順提示設定失敗：", error);
-    }
-  }, [showStrokeOrder]);
-
-  useEffect(() => {
-    setSavedTtsRate(ttsRate);
-  }, [ttsRate]);
-
-  useEffect(() => {
-    setSavedTtsVolume(ttsVolume);
-  }, [ttsVolume]);
-
-  useEffect(() => {
-    setSavedZhVoice(zhVoice);
-  }, [zhVoice]);
-
-  useEffect(() => {
     const refreshEntitlements = () => setEntitlementsVersion((v) => v + 1);
     window.addEventListener("copybook-entitlements-changed", refreshEntitlements);
     return () =>
       window.removeEventListener("copybook-entitlements-changed", refreshEntitlements);
   }, []);
-
-  useEffect(() => {
-    setSavedBgmEnabled(bgmEnabled);
-    if (bgmEnabled) playBgm();
-    else pauseBgm();
-  }, [bgmEnabled]);
-
-  useEffect(() => {
-    setSavedVolume(bgmVolume);
-  }, [bgmVolume]);
-
-  useEffect(() => {
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") pauseBgm();
-      else if (bgmEnabled) playBgm();
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
-  }, [bgmEnabled]);
 
   // 課程與關卡解鎖條件及進度計算。
   /** 依 ID 從目前語言的課程清單尋找分類，找不到時回傳 undefined。 */
