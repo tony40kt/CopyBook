@@ -59,6 +59,16 @@ workflows:
           # 檢查 Podfile 確保修改成功
           cat ios/App/Podfile
 
+      - name: Set iOS build version
+        script: |
+          # App Store Connect 要求 build number 遞增；用 UTC 時間戳確保每次不同
+          BUILD_NUM="$(date -u +%Y%m%d%H%M)"
+          cd ios/App
+          sed -i '' "s/MARKETING_VERSION = [0-9.]*;/MARKETING_VERSION = 2.2.0;/g" App.xcodeproj/project.pbxproj
+          sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = ${BUILD_NUM};/g" App.xcodeproj/project.pbxproj
+          echo "build=$BUILD_NUM"
+          grep -m4 -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" App.xcodeproj/project.pbxproj
+
       - name: Sync Capacitor iOS
         script: |
           npx cap sync ios
