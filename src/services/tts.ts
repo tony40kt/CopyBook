@@ -23,7 +23,9 @@ export function setSavedTtsRate(rate) {
   const v = clamp(rate, 0.5, 1.5);
   try {
     localStorage.setItem(RATE_KEY, String(v));
-  } catch {}
+  } catch {
+    return v;
+  }
   return v;
 }
 
@@ -41,7 +43,9 @@ export function setSavedTtsVolume(volume) {
   const v = clamp(volume, 0, 1);
   try {
     localStorage.setItem(VOL_KEY, String(v));
-  } catch {}
+  } catch {
+    return v;
+  }
   return v;
 }
 
@@ -59,7 +63,9 @@ export function setSavedZhVoice(voice) {
   const v = voice === "mandarin" ? "mandarin" : "cantonese";
   try {
     localStorage.setItem(ZH_VOICE_KEY, v);
-  } catch {}
+  } catch {
+    return v;
+  }
   return v;
 }
 
@@ -79,7 +85,14 @@ function resolveLang({ text, forceLang, zhVoice }) {
   return zhVoice === "mandarin" ? "zh-CN" : "yue-HK";
 }
 
-export async function speakText(text, options = {}) {
+export interface SpeakTextOptions {
+  lang?: string;
+  zhVoice?: string;
+  rate?: number;
+  volume?: number;
+}
+
+export async function speakText(text: string, options: SpeakTextOptions = {}) {
   const content = String(text || "").trim();
   if (!content) return;
 

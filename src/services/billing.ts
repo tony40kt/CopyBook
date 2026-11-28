@@ -72,7 +72,9 @@ export async function purchaseProduct(productId) {
     quantity: 1,
   });
 
-  const purchase = result?.transaction || result?.purchase || result;
+  // 不同外掛版本回傳結構不同，這裡統一取出交易物件
+  const purchase: any =
+    (result as any)?.transaction || (result as any)?.purchase || result;
 
   // 2. 檢查狀態
   if (!isPurchaseCompleted(purchase)) {
@@ -86,8 +88,8 @@ export async function purchaseProduct(productId) {
     if (token) {
       await NativePurchases.acknowledgePurchase({
         purchaseToken: token,
-        productType: PURCHASE_TYPE.INAPP
-      });
+        productType: PURCHASE_TYPE.INAPP,
+      } as any);
       console.log("[IAP] 交易已成功向 Google Play 確認完成 (Acknowledge)");
     }
   } catch (ackError) {

@@ -30,7 +30,9 @@ export function getSavedBgmEnabled() {
 export function setSavedBgmEnabled(enabled) {
   try {
     localStorage.setItem(STORAGE_KEY, enabled ? "true" : "false");
-  } catch {}
+  } catch {
+    return;
+  }
 }
 
 export function getSavedVolume() {
@@ -45,10 +47,12 @@ export function getSavedVolume() {
 
 export function setSavedVolume(volume) {
   const v = clamp(volume, 0, 1);
+  if (bgm) bgm.volume = v;
   try {
     localStorage.setItem(VOLUME_KEY, String(v));
-  } catch {}
-  if (bgm) bgm.volume = v;
+  } catch {
+    return;
+  }
 }
 
 export function getCurrentBgmVolume() {
