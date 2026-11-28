@@ -1,27 +1,61 @@
 import { getStrokeOrder } from "../data/strokeOrder";
 
 const TENSION = 1 / 6;
-// 所有筆順資料共用的寬高比（0~1 座標的橫向單位 * ASPECT = 實際寬度）
+/** 所有筆順資料共用的寬高比（0~1 座標的橫向單位 * ASPECT = 實際寬度） */
 export const STROKE_ASPECT = 0.7;
-// 小寫：資料 0.42 為 x-height 頂；在方框中佔 0.28（其餘 0.72 為 x-height 高度）
 const LOWER_X_START = 0.42;
 const LOWER_X_TOP_IN_BOX = 0.28;
 
-/**
- * 計算字母 0~1 座標對應的實際方框。
- * 大寫以 cap height 為高；小寫以 ascender 至 baseline 為高，
- * 並在 0.42 位置插入 x-height 折點，令 a/c/e 等字與字型完全貼合。
- */
-const boxCache = new Map();
+export interface GuideLayout {
+  x: number;
+  y: number;
+  fontSize: number;
+  fontWeight?: number;
+  fontFamily?: string;
+}
 
-export function computeLetterBox({ layout, caseType = "upper", letter = "" }) {
-  // 每次 pointermove 都會重繪；以字型參數快取方框，避免重複 measureText。
+export interface LetterBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  baseline: number;
+  xHeightTop: number;
+  caseType: "upper" | "lower";
+}
+
+export interface StrokeOrderColors {
+  line?: string;
+  accent?: string;
+}
+
+interface StrokeShape {
+  d: number[][];
+  label: number[];
+  dot?: boolean;
+}
+
+interface StrokeOrderInfo {
+  case: "upper" | "lower";
+  strokes: StrokeShape[];
+}
+
+const boxCache = new Map<string, LetterBox>();
+
+/** 取得字母的 0~1 對應方框（固定比例，唔依賴字型度量）。 */
+export function computeLetterBox({
+  layout,
+  caseType = "upper",
+  letter = "",
+}: {
+  layout: GuideLayout;
+  caseType?: "upper" | "lower";
+  letter?: string;
+}): LetterBox {
   const cacheKey = [
     letter,
     caseType,
     layout?.fontSize || 48,
-    layout?.fontWeight || 700,
-    layout?.fontFamily || "",
     layout?.x || 0,
     layout?.y || 0,
   ].join("|");
@@ -30,16 +64,12 @@ export function computeLetterBox({ layout, caseType = "upper", letter = "" }) {
   if (cached) return cached;
 
   const fontSize = layout?.fontSize || 48;
-  // 幾何改由固定比例決定（不再依賴字型度量），大小寫共用同一字高，
-  // 令三個渲染途徑（畫布、評分、卡片 SVG）完全一致且大小穩定。
   const height = fontSize * 0.78;
   const baseline = (layout?.y || 0) + fontSize * 0.36;
   const top = baseline - height;
-
-  // 固定寬高比，確保畫布、評分與卡片 SVG 的字母外形完全一致
   const width = height * STROKE_ASPECT;
 
-  const result = {
+  const result: LetterBox = {
     x: (layout?.x || 0) - width / 2,
     y: top,
     width,
@@ -56,10 +86,13 @@ export function computeLetterBox({ layout, caseType = "upper", letter = "" }) {
 
 /**
  * 將資料座標 (0~1) 映射到畫布像素。
- * 小寫在 0.42 位置設折點：x-height 佔方框 0.28~1.0，
- * 上伸部（b/d/h/k/l）則映射到 0~0.28，令大小寫比例協調。
+ * 小寫在 0.42 位置設折點：x-height 佔方框 0.28~1.0。
  */
-export function mapStrokePoint(box, u, v) {
+export function mapStrokePoint(
+  box: LetterBox,
+  u: number,
+  v: number
+): [number, number] {
   const x = box.x + u * box.width;
   if (box.caseType === "upper") {
     return [x, box.y + v * box.height];
@@ -71,7 +104,10 @@ export function mapStrokePoint(box, u, v) {
   return [x, box.y + (LOWER_X_TOP_IN_BOX + ratio * (1 - LOWER_X_TOP_IN_BOX)) * box.height];
 }
 
-function traceSmoothPath(ctx, points) {
+function traceSmoothPath(
+  ctx: CanvasRenderingContext2D,
+  points: Array<[number, number]>
+): void {
   if (!points.length) return;
   ctx.moveTo(points[0][0], points[0][1]);
   if (points.length === 2) {
@@ -94,7 +130,12 @@ function traceSmoothPath(ctx, points) {
   }
 }
 
-function drawArrowHead(ctx, tip, angle, size) {
+function drawArrowHead(
+  ctx: CanvasRenderingContext2D,
+  tip: [number, number],
+  angle: number,
+  size: number
+): void {
   const backX = tip[0] - Math.cos(angle) * size;
   const backY = tip[1] - Math.sin(angle) * size;
   const halfW = size * 0.44;
@@ -109,7 +150,13 @@ function drawArrowHead(ctx, tip, angle, size) {
   ctx.fill();
 }
 
-function drawBadge(ctx, x, y, radius, label) {
+function drawBadge(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  label: number
+): void {
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.fill();
@@ -127,7 +174,7 @@ function drawBadge(ctx, x, y, radius, label) {
  * 與 drawStrokeOrder 共用幾何，確保底字與筆順圖示完全一致。
  */
 export function drawLetterStrokes(
-  ctx,
+  ctx: CanvasRenderingContext2D,
   {
     letter,
     layout,
@@ -135,13 +182,20 @@ export function drawLetterStrokes(
     opacity = 1,
     weightScale = 0.085,
     onlyStroke = null,
+  }: {
+    letter: string;
+    layout: GuideLayout;
+    color?: string;
+    opacity?: number;
+    weightScale?: number;
+    onlyStroke?: number | null;
   }
-) {
-  const info = getStrokeOrder(letter);
+): void {
+  const info = getStrokeOrder(letter) as unknown as StrokeOrderInfo | null;
   if (!ctx || !info) return;
 
   const fontSize = layout?.fontSize || 48;
-  const box = computeLetterBox({ ctx, layout, caseType: info.case, letter });
+  const box = computeLetterBox({ layout, caseType: info.case, letter });
   const lineWidth = Math.max(2, fontSize * weightScale);
 
   ctx.save();
@@ -172,23 +226,33 @@ export function drawLetterStrokes(
 }
 
 /** 是否支援以此資料繪製的字母（單一英文字母） */
-export function hasLetterGuide(letter) {
+export function hasLetterGuide(letter: string): boolean {
   return Boolean(getStrokeOrder(letter));
 }
 
 /**
  * 在畫布上繪製英文字母筆順：虛線筆順、方向箭嘴、起點編號。
  * 只支援單一英文字母（A-Z / a-z）；其他輸入直接略過。
- *
- * @param {CanvasRenderingContext2D} ctx 目標 2D 畫布
- * @param {{letter: string, layout: object, colors?: object, opacity?: number}} options
  */
-export function drawStrokeOrder(ctx, { letter, layout, colors = {}, opacity = 1 }) {
-  const info = getStrokeOrder(letter);
+export function drawStrokeOrder(
+  ctx: CanvasRenderingContext2D,
+  {
+    letter,
+    layout,
+    colors = {},
+    opacity = 1,
+  }: {
+    letter: string;
+    layout: GuideLayout;
+    colors?: StrokeOrderColors;
+    opacity?: number;
+  }
+): void {
+  const info = getStrokeOrder(letter) as unknown as StrokeOrderInfo | null;
   if (!ctx || !info) return;
 
   const fontSize = layout?.fontSize || 48;
-  const box = computeLetterBox({ ctx, layout, caseType: info.case, letter });
+  const box = computeLetterBox({ layout, caseType: info.case, letter });
 
   const lineColor = colors.line || "rgba(91, 111, 214, 0.9)";
   const accent = colors.accent || "#4f6bff";
@@ -211,7 +275,6 @@ export function drawStrokeOrder(ctx, { letter, layout, colors = {}, opacity = 1 
     const last = points[points.length - 1];
 
     if (stroke.dot) {
-      // i / j 的點：實心圓點 + 向下箭嘴
       ctx.beginPath();
       ctx.arc(last[0], last[1], dotRadius, 0, Math.PI * 2);
       ctx.fill();
