@@ -45,5 +45,9 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-6534294537643972~5208705975</string>
+	<key>NSUserTrackingUsageDescription</key>
+	<string>我們使用廣告識別碼顯示相關廣告，以維持免費版本運作。</string>
 </dict>
 </plist>
