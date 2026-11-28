@@ -7,28 +7,50 @@ const SETTINGS_VERSION = 2;
 /** 目前產品僅支援寫字模式；保留欄位供既有進度格式使用。 */
 export const DEFAULT_PRACTICE_MODE = "writing";
 
-function loadSavedProgress() {
+export type StarsByLevel = Record<string, number>;
+
+export interface ProgressStorageState {
+  starsByLevel: StarsByLevel;
+  setStarsByLevel: (updater: (previous: StarsByLevel) => StarsByLevel) => void;
+  completedCount: number;
+  setCompletedCount: (updater: (previous: number) => number) => void;
+  brushColor: string;
+  setBrushColor: (color: string) => void;
+  gridType: string;
+  setGridType: (gridType: string) => void;
+  toleranceLevel: string;
+  setToleranceLevel: (level: string) => void;
+  clearStoredProgress: () => void;
+}
+
+interface StoredProgress {
+  starsByLevel?: Record<string, unknown>;
+  completedCount?: number;
+  brushColor?: string;
+  gridType?: string;
+  toleranceLevel?: string;
+}
+
+function loadSavedProgress(): StoredProgress {
   if (typeof window === "undefined") return {};
   try {
     const raw =
       localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : {};
+    return raw ? (JSON.parse(raw) as StoredProgress) : {};
   } catch (error) {
     console.warn("[CopyBook] 讀取本機進度失敗：", error);
     return {};
   }
 }
 
-/**
- * 標準化舊版關卡星星資料格式（舊版 key 沒有 "::mode"）。
- * @param {Object} storedStars 本機讀出的舊版星星資料
- * @returns {Object} 標準化後的關卡索引物件
- */
-export function normalizeStoredStars(storedStars = {}) {
+/** 標準化舊版關卡星星資料格式（舊版 key 沒有 "::mode"）。 */
+export function normalizeStoredStars(
+  storedStars: Record<string, unknown> = {}
+): StarsByLevel {
   return Object.fromEntries(
     Object.entries(storedStars).map(([key, value]) => [
       key.includes("::") ? key : `${key}::writing`,
-      value,
+      Number(value) || 0,
     ])
   );
 }
@@ -36,30 +58,21 @@ export function normalizeStoredStars(storedStars = {}) {
 /**
  * 練習進度與書寫偏好：星星、完成數、筆色、格線、評分寬容度。
  * 全部寫入單一 localStorage 記錄（copybook_v43_progress）。
- *
- * @returns {{
- *   starsByLevel: Object, setStarsByLevel: Function,
- *   completedCount: number, setCompletedCount: Function,
- *   brushColor: string, setBrushColor: Function,
- *   gridType: string, setGridType: Function,
- *   toleranceLevel: string, setToleranceLevel: Function,
- *   clearStoredProgress: Function,
- * }}
  */
-export default function useProgressStorage() {
-  const [savedProgress] = useState(loadSavedProgress);
+export default function useProgressStorage(): ProgressStorageState {
+  const [savedProgress] = useState<StoredProgress>(loadSavedProgress);
 
-  const [starsByLevel, setStarsByLevel] = useState(() =>
+  const [starsByLevel, setStarsByLevel] = useState<StarsByLevel>(() =>
     normalizeStoredStars(savedProgress.starsByLevel || {})
   );
-  const [completedCount, setCompletedCount] = useState(
+  const [completedCount, setCompletedCount] = useState<number>(
     savedProgress.completedCount || 0
   );
-  const [brushColor, setBrushColor] = useState(
+  const [brushColor, setBrushColor] = useState<string>(
     savedProgress.brushColor || "#111111"
   );
-  const [gridType, setGridType] = useState(savedProgress.gridType || "tian");
-  const [toleranceLevel, setToleranceLevel] = useState(
+  const [gridType, setGridType] = useState<string>(savedProgress.gridType || "tian");
+  const [toleranceLevel, setToleranceLevel] = useState<string>(
     savedProgress.toleranceLevel || "standard"
   );
 
@@ -85,8 +98,8 @@ export default function useProgressStorage() {
 
   /** 清除已儲存的練習進度（不影響購買或廣告解鎖權益）。 */
   const clearStoredProgress = () => {
-    setStarsByLevel({});
-    setCompletedCount(0);
+    setStarsByLevel(() => ({}));
+    setCompletedCount(() => 0);
     try {
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(LEGACY_STORAGE_KEY);

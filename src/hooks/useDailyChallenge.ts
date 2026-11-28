@@ -6,8 +6,36 @@ import { getDailyState } from "../services/dailyChallengeState";
 const PLAN_FIRST = { year: 2026, month: 10 };
 const PLAN_LAST = { year: 2027, month: 9 };
 
+export type DailyCellStatus =
+  | "future"
+  | "today"
+  | "past_done"
+  | "past_unlocked"
+  | "past_locked";
+
+export interface DailyChallenge {
+  date: string;
+  title: string;
+  text: string;
+  language: string;
+  unit: string;
+  hint: string;
+}
+
+export interface DailyChallengeState {
+  dailyYear: number;
+  dailyMonth: number;
+  activeDailyDate: string | null;
+  setActiveDailyDate: (date: string | null) => void;
+  currentDailyChallenge: DailyChallenge | null;
+  todayStr: string;
+  focusCurrentMonth: () => void;
+  shiftMonth: (delta: number) => void;
+  getDailyCellStatus: (dateStr: string) => DailyCellStatus;
+}
+
 /** 取得裝置當地的今日日期（YYYY-MM-DD）。 */
-function getTodayStr() {
+function getTodayStr(): string {
   const now = new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
@@ -17,27 +45,18 @@ function getTodayStr() {
 
 /**
  * 每日挑戰：顯示月份、目前挑戰日期與日期格狀態。
- * 開啟地圖的畫面切換由呼叫端負責（傳入 setView 或自行包裝）。
- *
- * @returns {{
- *   dailyYear: number, dailyMonth: number,
- *   activeDailyDate: string|null, setActiveDailyDate: Function,
- *   currentDailyChallenge: Object|null,
- *   todayStr: string,
- *   focusCurrentMonth: Function, shiftMonth: Function,
- *   getDailyCellStatus: Function,
- * }}
+ * 開啟地圖的畫面切換由呼叫端負責。
  */
-export default function useDailyChallenge() {
+export default function useDailyChallenge(): DailyChallengeState {
   const [dailyYear, setDailyYear] = useState(PLAN_FIRST.year);
   const [dailyMonth, setDailyMonth] = useState(PLAN_FIRST.month);
-  const [activeDailyDate, setActiveDailyDate] = useState(null);
+  const [activeDailyDate, setActiveDailyDate] = useState<string | null>(null);
 
   const todayStr = getTodayStr();
 
-  const currentDailyChallenge = activeDailyDate
-    ? getChallengeForDate(activeDailyDate)
-    : null;
+  const currentDailyChallenge = (
+    activeDailyDate ? getChallengeForDate(activeDailyDate) : null
+  ) as DailyChallenge | null;
 
   /** 將顯示月份對齊「今天」，並夾在活動期間內。 */
   const focusCurrentMonth = () => {
@@ -62,8 +81,8 @@ export default function useDailyChallenge() {
     }
   };
 
-  /** 依月數切換；超出活動月份範圍時不更新。 @param {number} delta */
-  const shiftMonth = (delta) => {
+  /** 依月數切換；超出活動月份範圍時不更新。 */
+  const shiftMonth = (delta: number) => {
     let y = dailyYear;
     let m = dailyMonth + delta;
 
@@ -83,8 +102,8 @@ export default function useDailyChallenge() {
     setDailyMonth(m);
   };
 
-  /** 判斷日期格狀態。 @param {string} dateStr */
-  const getDailyCellStatus = (dateStr) => {
+  /** 判斷日期格狀態。 */
+  const getDailyCellStatus = (dateStr: string): DailyCellStatus => {
     if (dateStr > todayStr) return "future";
     if (dateStr === todayStr) return "today";
 

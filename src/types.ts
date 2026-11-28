@@ -88,6 +88,30 @@ export interface CurriculumLanguage {
   groups: CurriculumGroup[];
 }
 
+/** 塗鴉評分結果。 */
+export interface DoodleEvaluationResult {
+  mode: "doodle";
+  passed: boolean;
+  score: number;
+  activity: number;
+  spread: number;
+  control: number;
+  passThreshold: number;
+  starThresholds: number[];
+  toleranceLabel: string;
+  profileId: string;
+}
+
+/** WritingCanvas 透過 ref 提供的指令式 API。 */
+export interface StrokeCanvasApi {
+  clearCanvas: () => void;
+  evaluateTracing: () => (WritingEvaluationResult | DoodleEvaluationResult) & {
+    strokeCount?: number;
+    pointCount?: number;
+  };
+  getStrokeData: () => { canvasSize: CanvasSize; strokes: Stroke[] };
+}
+
 /** 寫字評分結果。 */
 export interface WritingEvaluationResult {
   mode: "writing";

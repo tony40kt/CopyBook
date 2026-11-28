@@ -18,11 +18,8 @@ import {
 
 const STROKE_ORDER_KEY = "copybook_show_stroke_order";
 
-/**
- * 讀取英文筆順提示開關，預設為開啟。
- * @returns {boolean} 是否顯示筆順提示。
- */
-function getSavedStrokeOrder() {
+/** 讀取英文筆順提示開關，預設為開啟。 */
+function getSavedStrokeOrder(): boolean {
   try {
     const raw = localStorage.getItem(STROKE_ORDER_KEY);
     return raw === null ? true : raw === "true";
@@ -31,32 +28,38 @@ function getSavedStrokeOrder() {
   }
 }
 
+export interface PreferencesState {
+  bgmEnabled: boolean;
+  setBgmEnabled: (value: boolean) => void;
+  bgmVolume: number;
+  setBgmVolume: (value: number) => void;
+  ttsRate: number;
+  setTtsRate: (value: number) => void;
+  ttsVolume: number;
+  setTtsVolume: (value: number) => void;
+  zhVoice: string;
+  setZhVoice: (value: string) => void;
+  showStrokeOrder: boolean;
+  setShowStrokeOrder: (value: boolean) => void;
+}
+
 /**
  * 使用者偏好設定：背景音樂、TTS 發音、英文筆順提示。
  * 每個設定各自持久化到 localStorage，與練習進度分開。
- *
- * @returns {{
- *   bgmEnabled: boolean, setBgmEnabled: Function,
- *   bgmVolume: number, setBgmVolume: Function,
- *   ttsRate: number, setTtsRate: Function,
- *   ttsVolume: number, setTtsVolume: Function,
- *   zhVoice: string, setZhVoice: Function,
- *   showStrokeOrder: boolean, setShowStrokeOrder: Function,
- * }}
  */
-export default function usePreferences() {
-  const [bgmEnabled, setBgmEnabled] = useState(getSavedBgmEnabled);
-  const [bgmVolume, setBgmVolume] = useState(getSavedVolume);
+export default function usePreferences(): PreferencesState {
+  const [bgmEnabled, setBgmEnabled] = useState<boolean>(getSavedBgmEnabled);
+  const [bgmVolume, setBgmVolume] = useState<number>(getSavedVolume);
 
-  const [ttsRate, setTtsRate] = useState(getSavedTtsRate);
-  const [ttsVolume, setTtsVolume] = useState(getSavedTtsVolume);
-  const [zhVoice, setZhVoice] = useState(getSavedZhVoice);
+  const [ttsRate, setTtsRate] = useState<number>(getSavedTtsRate);
+  const [ttsVolume, setTtsVolume] = useState<number>(getSavedTtsVolume);
+  const [zhVoice, setZhVoice] = useState<string>(getSavedZhVoice);
 
-  const [showStrokeOrder, setShowStrokeOrder] = useState(getSavedStrokeOrder);
+  const [showStrokeOrder, setShowStrokeOrder] = useState<boolean>(getSavedStrokeOrder);
 
   useEffect(() => {
     setSavedBgmEnabled(bgmEnabled);
-    if (bgmEnabled) playBgm();
+    if (bgmEnabled) void playBgm();
     else pauseBgm();
   }, [bgmEnabled]);
 
@@ -67,7 +70,7 @@ export default function usePreferences() {
   useEffect(() => {
     const onVisibility = () => {
       if (document.visibilityState === "hidden") pauseBgm();
-      else if (bgmEnabled) playBgm();
+      else if (bgmEnabled) void playBgm();
     };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
