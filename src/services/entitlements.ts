@@ -5,20 +5,27 @@ export const FREE_COLORS = ["#111111", "#e53935"];
 const DEFAULT_STATE = {
   allColors: false,
   unlockedColors: [...FREE_COLORS],
-  unlockedLevels: [],
-  purchasedProducts: [],
+  unlockedLevels: [] as string[],
+  purchasedProducts: [] as string[],
 };
 
 function cloneDefaultState() {
   return {
     allColors: DEFAULT_STATE.allColors,
     unlockedColors: [...DEFAULT_STATE.unlockedColors],
-    unlockedLevels: [],
-    purchasedProducts: [],
+    unlockedLevels: [] as string[],
+    purchasedProducts: [] as string[],
   };
 }
 
-function readState() {
+interface EntitlementState {
+  allColors: boolean;
+  unlockedColors: string[];
+  unlockedLevels: string[];
+  purchasedProducts: string[];
+}
+
+function readState(): EntitlementState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
 
@@ -47,7 +54,7 @@ function readState() {
   }
 }
 
-function writeState(state) {
+function writeState(state: EntitlementState): EntitlementState {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   window.dispatchEvent(new Event("copybook-entitlements-changed"));
   return state;
@@ -57,7 +64,7 @@ export function getEntitlements() {
   return readState();
 }
 
-export function isColorUnlocked(color) {
+export function isColorUnlocked(color: string): boolean {
   const state = readState();
 
   return (
@@ -67,7 +74,7 @@ export function isColorUnlocked(color) {
   );
 }
 
-export function unlockColor(color) {
+export function unlockColor(color: string): EntitlementState {
   const state = readState();
 
   if (!state.unlockedColors.includes(color)) {
@@ -83,12 +90,12 @@ export function unlockAllColors() {
   return writeState(state);
 }
 
-export function isLevelAdUnlocked(levelId) {
+export function isLevelAdUnlocked(levelId: string): boolean {
   const state = readState();
   return state.unlockedLevels.includes(levelId);
 }
 
-export function unlockLevelByAd(levelId) {
+export function unlockLevelByAd(levelId: string): EntitlementState {
   const state = readState();
 
   if (!state.unlockedLevels.includes(levelId)) {
@@ -99,7 +106,7 @@ export function unlockLevelByAd(levelId) {
 }
 
 // 🟢 請將 entitlements.js 裡的 hasPurchasedProduct 改成這樣：
-export function hasPurchasedProduct(productId) {
+export function hasPurchasedProduct(productId: string): boolean {
   const state = readState();
 
   // 這裡直接防呆：如果已購買清單包含了傳入的商品，或者是包含大禮包字串，就放行！
@@ -112,7 +119,7 @@ export function hasPurchasedProduct(productId) {
 }
 
 
-export function addPurchasedProduct(productId) {
+export function addPurchasedProduct(productId: string): EntitlementState {
   const state = readState();
 
   if (!state.purchasedProducts.includes(productId)) {

@@ -1,4 +1,12 @@
-export default function LanguageSelector({ onSelect, onOpenDailyMap }) {
+interface LanguageSelectorProps {
+  onSelect: (key: string) => void;
+  onOpenDailyMap?: () => void;
+}
+
+export default function LanguageSelector({
+  onSelect,
+  onOpenDailyMap,
+}: LanguageSelectorProps) {
   return (
     <section className="selector-card">
       <h2>請先選擇練習語言 / Choose a Language</h2>

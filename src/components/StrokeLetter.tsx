@@ -4,7 +4,17 @@ import { buildStrokeLetterSvg } from "../lib/strokeLetterSvg";
  * 以筆順資料渲染英文字母，確保與畫布底字及筆順提示外形一致。
  * 中文或非單一字元不處理（回傳 null，交由原文字渲染）。
  */
-export default function StrokeLetter({ text, color = "#202d4f", className = "" }) {
+interface StrokeLetterProps {
+  text: string;
+  color?: string;
+  className?: string;
+}
+
+export default function StrokeLetter({
+  text,
+  color = "#202d4f",
+  className = "",
+}: StrokeLetterProps) {
   const data = buildStrokeLetterSvg(text);
   if (!data) return null;
 

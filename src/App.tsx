@@ -67,7 +67,7 @@ const BRUSH_SIZE = 15;
  * 首頁橫幅廣告外殼元件
  * @param {{children: import("react").ReactNode}} props 外殼元件屬性與內嵌主內容。
  */
-function HomePageWithBanner({ children }) {
+function HomePageWithBanner({ children }: { children: any }) {
   return (
     <div className="home-page-shell">
       <main className="app">{children}</main>
@@ -185,7 +185,7 @@ export default function App() {
    * @param {string} mode 練習模式，預設為目前唯一支援的寫字模式。
    * @returns {string} 星星進度索引鍵。
    */
-  const getLevelProgressKey = (level, mode = "writing") =>
+  const getLevelProgressKey = (level: any, mode = "writing") =>
     level ? `${level.id}::${mode}` : "";
 
   /**
@@ -193,10 +193,10 @@ export default function App() {
    * @param {Object|null} level 要查詢的關卡。
    * @returns {number} 該關卡目前的最高星等；沒有紀錄時為 0。
    */
-  const getLevelBestStars = (level) =>
+  const getLevelBestStars = (level: any) =>
     Math.max(
       ...((level?.supportedModes || [level?.mode || "writing"]).map(
-        (mode) => starsByLevel[getLevelProgressKey(level, mode)] ?? 0
+        (mode: string) => starsByLevel[getLevelProgressKey(level, mode)] ?? 0
       ))
     );
 
@@ -214,7 +214,7 @@ export default function App() {
    * 進入指定日期的每日練習；過期且未解鎖的題目需先完整觀看獎勵廣告。
    * @param {string} dateStr 欲挑戰的 YYYY-MM-DD 日期。
    */
-  const enterDailyByDate = async (dateStr) => {
+  const enterDailyByDate = async (dateStr: string) => {
     const status = getDailyCellStatus(dateStr);
 
     // 未來題目不可進入，過期未解鎖題目則須完成獎勵廣告流程。
@@ -301,17 +301,17 @@ export default function App() {
 
   // 課程與關卡解鎖條件及進度計算。
   /** 依 ID 從目前語言的課程清單尋找分類，找不到時回傳 undefined。 */
-  const getGroupById = (gid) => groups.find((group) => group.id === gid);
+  const getGroupById = (gid: string) => groups.find((group) => group.id === gid);
 
   /**
    * 計算課程分類中已取得至少一顆星的關卡數與完成百分比。
    * @param {Object} group 課程分類資料。
    * @returns {{done:number,total:number,percent:number}} 完成數、總數及整數百分比。
    */
-  const getGroupProgress = (group) => {
+  const getGroupProgress = (group: any) => {
     const total = group?.items?.length ?? 0;
     if (!total) return { done: 0, total: 0, percent: 0 };
-    const done = group.items.filter((level) => getLevelBestStars(level) >= 1).length;
+    const done = group.items.filter((level: any) => getLevelBestStars(level) >= 1).length;
     return { done, total, percent: Math.round((done / total) * 100) };
   };
 
@@ -320,10 +320,10 @@ export default function App() {
    * @param {Object} group 欲檢查解鎖條件的分類。
    * @returns {Array<Object>} 每個前置分類的標題及完成狀態。
    */
-  const getUnlockRequirementsProgress = (group) => {
+  const getUnlockRequirementsProgress = (group: any) => {
     if (!group?.unlock || group.unlock.type !== "requireGroupsAllOneStar") return [];
     return (group.unlock.groups || [])
-      .map((gid) => {
+      .map((gid: string) => {
         const requiredGroup = getGroupById(gid);
         if (!requiredGroup) return null;
         return {
@@ -340,7 +340,7 @@ export default function App() {
    * @param {Object|null} group 欲檢查的課程分類。
    * @returns {boolean} 分類是否可進入。
    */
-  const isGroupUnlocked = (group) => {
+  const isGroupUnlocked = (group: any) => {
     if (!group) return false;
     if (hasPurchasedProduct(PRODUCT_IDS.PREMIUM_ALL)) return true;
     if (hasPurchasedProduct(`copybook_course_${group.id}`)) return true;
@@ -348,7 +348,7 @@ export default function App() {
 
     // 此類條件要求列出的每個前置分類中，所有關卡都至少取得一顆星。
     if (group.unlock.type === "requireGroupsAllOneStar") {
-      return (group.unlock.groups || []).every((gid) => {
+      return (group.unlock.groups || []).every((gid: string) => {
         const requiredGroup = getGroupById(gid);
         return requiredGroup
           ? requiredGroup.items.every((level) => getLevelBestStars(level) >= 1)
@@ -372,7 +372,7 @@ export default function App() {
   };
 
   /** 取得分類鎖定提示；已解鎖時回傳空字串。 */
-  const getGroupLockReason = (group) => {
+  const getGroupLockReason = (group: any) => {
     if (!group) return "";
     if (hasPurchasedProduct(PRODUCT_IDS.PREMIUM_ALL)) return "";
     if (hasPurchasedProduct(`copybook_course_${group.id}`)) return "";
@@ -384,7 +384,7 @@ export default function App() {
    * @param {number} index 關卡在目前分類中的索引。
    * @returns {boolean} 關卡是否已解鎖。
    */
-  const isLevelUnlocked = (index) => {
+  const isLevelUnlocked = (index: number) => {
     const level = items[index];
     if (!level) return false;
 
@@ -402,14 +402,14 @@ export default function App() {
 
   // 導覽動作：狀態轉換由 useNavigation 負責，這裡只加提示訊息與解鎖檢查。
   /** 選擇語言並重設課程導覽狀態。 @param {string} key curriculum 語言索引鍵 */
-  const toLanguage = (key) => {
+  const toLanguage = (key: string) => {
     selectLanguage(key);
     setLastStars(0);
     setMessage("請選擇一個課程開始練習。");
   };
 
   /** 進入已解鎖的課程分類地圖；無效或未解鎖的分類不改變畫面。 */
-  const toGroup = (id) => {
+  const toGroup = (id: string) => {
     const group = groups.find((item) => item.id === id);
     if (!group || !isGroupUnlocked(group)) return;
 
@@ -441,7 +441,7 @@ export default function App() {
    * 以獎勵廣告解鎖筆色；已解鎖的顏色直接套用，不重複播放廣告。
    * @param {string} color 欲使用或解鎖的 CSS 顏色值。
    */
-  const requestUnlockColor = async (color) => {
+  const requestUnlockColor = async (color: string) => {
     if (isColorUnlocked(color)) {
       setBrushColor(color);
       return;
@@ -475,7 +475,7 @@ export default function App() {
    * 啟動指定商品的原生購買流程並更新使用者可用權限。
    * @param {string} productId 商店商品 ID。
    */
-  const requestPurchase = async (productId) => {
+  const requestPurchase = async (productId: string) => {
     try {
       setMessage("正在開啟 Google Play 購買視窗……");
       const result = await purchaseProduct(productId);
@@ -539,7 +539,7 @@ export default function App() {
    * 驗證並兌換解鎖碼，依兌換結果顯示訊息並刷新權限。
    * @param {string} code 使用者輸入的解鎖碼。
    */
-  const handleRedeemCode = (code) => {
+  const handleRedeemCode = (code: string) => {
     const result = redeemCode(code);
 
     if (!result.ok) {
@@ -563,7 +563,7 @@ export default function App() {
    * 從地圖選取關卡；鎖定關卡須先看完獎勵廣告，通過後進入練習。
    * @param {number} index 目標關卡在目前分類中的索引。
    */
-  const pickLevelFromMap = async (index) => {
+  const pickLevelFromMap = async (index: number) => {
     const selectedLevel = items[index];
     if (!selectedLevel) return;
 

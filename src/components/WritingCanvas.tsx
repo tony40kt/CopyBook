@@ -138,7 +138,7 @@ const WritingCanvas = forwardRef<StrokeCanvasApi, WritingCanvasProps>(
 
   const getCtx = useCallback(() => canvasRef.current?.getContext("2d") || null, []);
 
-  const getPoint = useCallback((event) => {
+  const getPoint = useCallback((event: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return null;
 
@@ -326,7 +326,7 @@ const WritingCanvas = forwardRef<StrokeCanvasApi, WritingCanvasProps>(
   }, [canvasSize]);
 
   const startDrawing = useCallback(
-    (event) => {
+    (event: React.PointerEvent<HTMLCanvasElement>) => {
       event.preventDefault();
       if (!guideFontReadyRef.current) return;
       const canvas = canvasRef.current;
@@ -344,7 +344,7 @@ const WritingCanvas = forwardRef<StrokeCanvasApi, WritingCanvasProps>(
   );
 
   const moveDrawing = useCallback(
-    (event) => {
+    (event: React.PointerEvent<HTMLCanvasElement>) => {
       if (!activeStrokeRef.current) return;
       event.preventDefault();
       const point = getPoint(event);
@@ -357,7 +357,7 @@ const WritingCanvas = forwardRef<StrokeCanvasApi, WritingCanvasProps>(
   );
 
   const stopDrawing = useCallback(
-    (event) => {
+    (event: React.PointerEvent<HTMLCanvasElement>) => {
       event?.preventDefault?.();
       if (activeStrokeRef.current && event) {
         const point = getPoint(event);

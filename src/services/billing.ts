@@ -10,7 +10,7 @@ export const PRODUCT_IDS = {
 const isNative = Capacitor.isNativePlatform();
 let initialized = false;
 
-function normalizeProductIdsFromPurchase(purchase) {
+function normalizeProductIdsFromPurchase(purchase: any): string[] {
   if (!purchase) return [];
   if (Array.isArray(purchase.productIds)) return purchase.productIds;
   if (Array.isArray(purchase.products)) return purchase.products;
@@ -22,7 +22,7 @@ function normalizeProductIdsFromPurchase(purchase) {
   return [];
 }
 
-function isPurchaseCompleted(purchase) {
+function isPurchaseCompleted(purchase: any): boolean {
   if (!purchase) return false;
   
   // 抓取所有可能存放交易狀態的欄位
@@ -40,7 +40,7 @@ function isPurchaseCompleted(purchase) {
   return state == null;
 }
 
-function markEntitlements(productId) {
+function markEntitlements(productId: string): void {
   addPurchasedProduct(productId);
   if (productId === PRODUCT_IDS.ALL_COLORS) {
     unlockAllColors();
@@ -58,7 +58,7 @@ export async function initializeBilling() {
   initialized = true;
 }
 
-export async function purchaseProduct(productId) {
+export async function purchaseProduct(productId: string) {
   if (!isNative) {
     throw new Error("僅能在 Android/iOS 原生環境購買");
   }

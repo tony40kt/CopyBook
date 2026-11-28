@@ -10,7 +10,13 @@ const END_DATE = "2027-09-30";
  * 用於快取從 CSV 檔案解析出來的每日挑戰資料物件陣列
  * @type {Array<{title: string, text: string, hint: string}>}
  */
-let globalChallengePool = [];
+interface ChallengeEntry {
+  title: string;
+  text: string;
+  hint: string;
+}
+
+let globalChallengePool: ChallengeEntry[] = [];
 
 /**
  * 安全防禦機制
@@ -51,7 +57,7 @@ export async function initChallengePool(csvUrl = "public/challenges.csv") {
     
     // ... 後續的 CSV split 與 globalChallengePool 解析邏輯不變 ...
     const lines = csvText.split(/\r?\n/).filter(line => line.trim() !== "");
-    globalChallengePool = lines.map(line => {
+    globalChallengePool = lines.map((line) => {
       const [title, text, hint] = line.split(",");
       return {
         title: title?.trim() || "無標題",
@@ -72,7 +78,7 @@ export async function initChallengePool(csvUrl = "public/challenges.csv") {
  * @param {Date} date - 欲格式化的日期物件
  * @returns {string} 格式化後的日期字串（例如: "2026-10-01"）
  */
-function formatDate(date) {
+function formatDate(date: Date): string {
   const y = date.getFullYear();
   // 月份從 0 開始，需加 1；使用 padStart 確保未滿雙位數時自動補 0
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -86,7 +92,7 @@ function formatDate(date) {
  * @param {string} end - 結束日期 (格式: YYYY-MM-DD)
  * @returns {Generator<Date>} 每日日期物件的迭代器
  */
-function* dateRange(start, end) {
+function* dateRange(start: string, end: string): Generator<Date> {
   // 加上 T00:00:00 確保瀏覽器以本地時區（而非 UTC）正確解析日期
   const current = new Date(`${start}T00:00:00`);
   const endDate = new Date(`${end}T00:00:00`);
@@ -101,7 +107,7 @@ function* dateRange(start, end) {
  * @param {string} targetDate - 目標日期 (格式: YYYY-MM-DD)
  * @returns {number} 相差天數 (計畫第一天 2026-10-01 回傳值為 0，第二天為 1，依此類推)
  */
-function dayIndexFromStart(targetDate) {
+function dayIndexFromStart(targetDate: string): number {
   const start = new Date(`${START_DATE}T00:00:00`);
   const target = new Date(`${targetDate}T00:00:00`);
   const diffMs = target.getTime() - start.getTime();
@@ -121,16 +127,17 @@ const OVERRIDES = {
  * @param {string} dateStr - 目標日期字串 (格式: YYYY-MM-DD)
  * @returns {Object} 包含日期、標題、文本、語系與提示的挑戰題目物件
  */
-export function getChallengeForDate(dateStr) {
+export function getChallengeForDate(dateStr: string) {
   // 1. 優先判定：檢查該日期是否存在於手動覆寫設定集中
-  if (OVERRIDES[dateStr]) {
+  const overrides = OVERRIDES as Record<string, { title: string; text: string; hint?: string }>;
+  if (overrides[dateStr]) {
     return {
       date: dateStr,
-      title: OVERRIDES[dateStr].title,
-      text: OVERRIDES[dateStr].text,
+      title: overrides[dateStr].title,
+      text: overrides[dateStr].text,
       language: "chinese",
       unit: "word",
-      hint: OVERRIDES[dateStr].hint || "請跟著提示完成挑戰。",
+      hint: overrides[dateStr].hint || "請跟著提示完成挑戰。",
     };
   }
 
@@ -156,7 +163,7 @@ export function getChallengeForDate(dateStr) {
  * @param {number} month - 月份 (1 ~ 12)
  * @returns {Object[]} 該月份有效的挑戰題目資料物件陣列
  */
-export function getMonthlyChallenges(year, month) {
+export function getMonthlyChallenges(year: number, month: number) {
   const first = new Date(year, month - 1, 1);
   const last = new Date(year, month, 0);
   const list = [];

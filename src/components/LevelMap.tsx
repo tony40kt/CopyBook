@@ -1,10 +1,10 @@
 import { isLevelAdUnlocked } from "../services/entitlements";
 
-function starsText(n = 0) {
+function starsText(n = 0): string {
   return "⭐".repeat(n) + "☆".repeat(3 - n);
 }
 
-function truncateText(text = "") {
+function truncateText(text = ""): string {
   return text.length > 6 ? `${text.slice(0, 6)}…` : text;
 }
 
@@ -28,7 +28,7 @@ export default function LevelMap({
   onSelectLevel,
   onBackToGroups,
 }: LevelMapProps) {
-  const isNormallyUnlocked = (idx) => {
+  const isNormallyUnlocked = (idx: number) => {
     if (idx === 0) return true;
 
     const previous = items[idx - 1];
@@ -37,7 +37,7 @@ export default function LevelMap({
 
     const previousStars = Math.max(
       ...previousModes.map(
-        (mode) =>
+        (mode: string) =>
           starsByLevel?.[`${previous.id}::${mode}`] ?? 0
       )
     );
@@ -65,7 +65,7 @@ export default function LevelMap({
             ...(
               level.supportedModes || [effectiveMode]
             ).map(
-              (mode) =>
+              (mode: string) =>
                 starsByLevel?.[`${level.id}::${mode}`] ?? 0
             )
           );

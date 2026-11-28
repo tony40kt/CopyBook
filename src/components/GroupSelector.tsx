@@ -1,3 +1,14 @@
+interface GroupSelectorProps {
+  languageLabel: string;
+  groups: any[];
+  isGroupUnlocked: (group: any) => boolean;
+  getGroupLockReason: (group: any) => string;
+  getUnlockRequirementsProgress: (group: any) => any[];
+  onBack: () => void;
+  onPickGroup: (id: string) => void;
+  onRequestPurchase: (productId: string) => void;
+}
+
 export default function GroupSelector({
   languageLabel,
   groups,
@@ -7,7 +18,7 @@ export default function GroupSelector({
   onBack,
   onPickGroup,
   onRequestPurchase,
-}) {
+}: GroupSelectorProps) {
   return (
     <section className="selector-card">
       <h2>{languageLabel} 課程選擇</h2>

@@ -15,7 +15,7 @@ const ALL_COLORS = [
   "#ec407a",
 ];
 
-function readState() {
+function readState(): Record<string, any> {
   try {
     const raw = localStorage.getItem("copybook_entitlements_v1");
     return raw ? JSON.parse(raw) : {};
@@ -24,12 +24,12 @@ function readState() {
   }
 }
 
-function writeState(next) {
+function writeState(next: Record<string, any>): void {
   localStorage.setItem("copybook_entitlements_v1", JSON.stringify(next));
   window.dispatchEvent(new Event("copybook-entitlements-changed"));
 }
 
-function asArray(v) {
+function asArray(v: unknown): any[] {
   return Array.isArray(v) ? v : [];
 }
 
@@ -69,7 +69,7 @@ function unlockAllLevelsDirect() {
   });
 }
 
-export function redeemCode(inputCode) {
+export function redeemCode(inputCode: string): { ok: boolean; type?: string; reason?: string } {
   const code = String(inputCode || "").trim().toUpperCase();
 
   if (!code) return { ok: false, reason: "invalid" };

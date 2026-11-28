@@ -22,7 +22,7 @@ const COLOR_NAMES = {
   "#ec407a": "粉紅色",
 };
 
-function isColorAvailable(color) {
+function isColorAvailable(color: string): boolean {
   if (FREE_COLORS.includes(color)) return true;
 
   try {
@@ -37,6 +37,34 @@ function isColorAvailable(color) {
   } catch {
     return false;
   }
+}
+
+interface SettingsPanelProps {
+  brushColor: string;
+  setBrushColor: (color: string) => void;
+  onRequestUnlockColor: (color: string) => void;
+  onPurchaseAllColors: () => void;
+  onRestorePurchases: () => void;
+  onOpenPrivacyOptions: () => void;
+  onRedeemCode: (code: string) => void;
+  gridType: string;
+  setGridType: (gridType: string) => void;
+  toleranceLevel: string;
+  setToleranceLevel: (level: string) => void;
+  showStrokeOrder: boolean;
+  setShowStrokeOrder: (value: boolean) => void;
+  onResetProgress: () => void;
+  onClose: () => void;
+  bgmEnabled: boolean;
+  setBgmEnabled: (value: boolean) => void;
+  bgmVolume: number;
+  setBgmVolume: (value: number) => void;
+  ttsRate: number;
+  setTtsRate: (value: number) => void;
+  ttsVolume: number;
+  setTtsVolume: (value: number) => void;
+  zhVoice: string;
+  setZhVoice: (value: string) => void;
 }
 
 export default function SettingsPanel({
@@ -65,8 +93,8 @@ export default function SettingsPanel({
   setTtsVolume,
   zhVoice,
   setZhVoice,
-}) {
-  const chooseColor = (color) => {
+}: SettingsPanelProps) {
+  const chooseColor = (color: string) => {
     const unlocked = isColorAvailable(color);
     if (unlocked) {
       setBrushColor?.(color);
@@ -99,7 +127,11 @@ export default function SettingsPanel({
                 }`}
                 style={{ backgroundColor: color }}
                 onClick={() => chooseColor(color)}
-                title={unlocked ? `選擇${COLOR_NAMES[color]}` : `觀看廣告解鎖${COLOR_NAMES[color]}`}
+                title={
+                  unlocked
+                    ? `選擇${(COLOR_NAMES as Record<string, string>)[color]}`
+                    : `觀看廣告解鎖${(COLOR_NAMES as Record<string, string>)[color]}`
+                }
               >
                 {!unlocked && <span className="color-lock">🔒</span>}
               </button>

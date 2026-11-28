@@ -10,7 +10,7 @@ const WEEKDAYS = ["日", "一", "二", "三", "四", "五", "六"];
  * @param {number} day - 該月份中的日期。
  * @returns {string} 格式化後的日期字串。
  */
-function formatDate(year, month, day) {
+function formatDate(year: number, month: number, day: number): string {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
@@ -30,7 +30,16 @@ function getTodayDate() {
  * @param {{done?: boolean, adUnlocked?: boolean}} dayState - 該日的完成及廣告解鎖紀錄。
  * @returns {"future"|"today"|"past_done"|"past_unlocked"|"past_locked"} 月曆狀態。
  */
-function getDateStatus(dateStr, todayStr, dayState) {
+interface DayState {
+  done?: boolean;
+  adUnlocked?: boolean;
+}
+
+function getDateStatus(
+  dateStr: string,
+  todayStr: string,
+  dayState?: DayState
+): string {
   if (dateStr > todayStr) return "future";
   if (dateStr === todayStr) return "today";
   if (dayState?.done) return "past_done";
@@ -50,6 +59,15 @@ function getDateStatus(dateStr, todayStr, dayState) {
  * @param {(dateStr: string) => void} props.onPickDate - 使用者選取日期時呼叫。
  * @returns {JSX.Element}
  */
+interface DailyChallengeMapProps {
+  year: number;
+  month: number;
+  onPrevMonth: () => void;
+  onNextMonth: () => void;
+  getDayState: (dateStr: string) => DayState;
+  onPickDate: (dateStr: string) => void;
+}
+
 export default function DailyChallengeMap({
   year,
   month,
@@ -57,7 +75,7 @@ export default function DailyChallengeMap({
   onNextMonth,
   getDayState,
   onPickDate,
-}) {
+}: DailyChallengeMapProps) {
   const { startDate, endDate } = getPlanBounds();
   const todayStr = getTodayDate();
   const firstWeekday = new Date(year, month - 1, 1).getDay();

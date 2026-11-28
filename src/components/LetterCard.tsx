@@ -11,6 +11,16 @@ const LANGUAGE_LABELS = {
   chinese: "中文",
 };
 
+interface LetterCardProps {
+  text: string;
+  index: number;
+  total: number;
+  title: string;
+  unit: string;
+  language: string;
+  toleranceLabel: string;
+}
+
 export default function LetterCard({
   text,
   index,
@@ -19,7 +29,7 @@ export default function LetterCard({
   unit,
   language,
   toleranceLabel,
-}) {
+}: LetterCardProps) {
   return (
     <section className="letter-card" data-language={language}>
       <div className="letter-meta">
@@ -28,8 +38,12 @@ export default function LetterCard({
       </div>
 
       <div className="letter-tags">
-        <span className="fixed-tag">{LANGUAGE_LABELS[language] || language}</span>
-        <span className="fixed-tag">{UNIT_LABELS[unit] || unit}</span>
+        <span className="fixed-tag">
+          {(LANGUAGE_LABELS as Record<string, string>)[language] || language}
+        </span>
+        <span className="fixed-tag">
+          {(UNIT_LABELS as Record<string, string>)[unit] || unit}
+        </span>
         <span className="fixed-tag">寫字模式</span>
         <span className="fixed-tag">寬容度：{toleranceLabel}</span>
       </div>

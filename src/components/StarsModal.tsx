@@ -1,9 +1,25 @@
-function formatPercent(value) {
+function formatPercent(value: unknown) {
   if (typeof value !== "number") return null;
   return `${Math.round(value * 100)}%`;
 }
 
-export default function StarsModal({ open, stars, result, onRetry, onNext, onClose }) {
+interface StarsModalProps {
+  open: boolean;
+  stars: number;
+  result: any;
+  onRetry: () => void;
+  onNext: () => void;
+  onClose: () => void;
+}
+
+export default function StarsModal({
+  open,
+  stars,
+  result,
+  onRetry,
+  onNext,
+  onClose,
+}: StarsModalProps) {
   if (!open) return null;
   return (
     <div className="stars-modal-backdrop" onClick={onClose}>

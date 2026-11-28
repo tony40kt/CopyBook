@@ -7,7 +7,15 @@ const STORAGE_KEY = "copybook_daily_challenge_v1";
  * }
  */
 
-function readState() {
+interface DailyEntry {
+  done: boolean;
+  adUnlocked: boolean;
+  stars: number;
+}
+
+type DailyStateMap = Record<string, DailyEntry>;
+
+function readState(): DailyStateMap {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     return raw ? JSON.parse(raw) : {};
@@ -16,18 +24,18 @@ function readState() {
   }
 }
 
-function writeState(next) {
+function writeState(next: DailyStateMap): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
 }
 
-export function getDailyState(dateStr) {
+export function getDailyState(dateStr: string): DailyEntry {
   const state = readState();
   return state[dateStr] || { done: false, adUnlocked: false, stars: 0 };
 }
 
-export function setDailyAdUnlocked(dateStr, unlocked = true) {
+export function setDailyAdUnlocked(dateStr: string, unlocked = true): void {
   const state = readState();
-  const prev = state[dateStr] || {};
+  const prev: Partial<DailyEntry> = state[dateStr] || {};
   state[dateStr] = {
     done: !!prev.done,
     adUnlocked: unlocked ? true : !!prev.adUnlocked,
@@ -36,9 +44,9 @@ export function setDailyAdUnlocked(dateStr, unlocked = true) {
   writeState(state);
 }
 
-export function markDailyDone(dateStr, stars) {
+export function markDailyDone(dateStr: string, stars?: number): void {
   const state = readState();
-  const prev = state[dateStr] || {};
+  const prev: Partial<DailyEntry> = state[dateStr] || {};
   state[dateStr] = {
     done: (stars ?? 0) >= 1 ? true : !!prev.done, // ✅ 至少 1⭐ 才算完成
     adUnlocked: !!prev.adUnlocked,

@@ -27,7 +27,7 @@ const rewardedAdId =
 
 let sdkInitialized = false;
 let consentChecked = false;
-let consentRequestInFlight = null;
+let consentRequestInFlight: Promise<boolean> | null = null;
 let canRequestAds = false;
 let privacyOptionsRequired = false;
 

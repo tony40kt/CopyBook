@@ -1,9 +1,9 @@
-let bgm = null;
+let bgm: HTMLAudioElement | null = null;
 
 const STORAGE_KEY = "copybook_bgm_enabled";
 const VOLUME_KEY = "copybook_bgm_volume";
 
-function clamp(v, min, max) {
+function clamp(v: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, Number(v)));
 }
 
@@ -27,7 +27,7 @@ export function getSavedBgmEnabled() {
   }
 }
 
-export function setSavedBgmEnabled(enabled) {
+export function setSavedBgmEnabled(enabled: boolean): void {
   try {
     localStorage.setItem(STORAGE_KEY, enabled ? "true" : "false");
   } catch {
@@ -39,13 +39,13 @@ export function getSavedVolume() {
   try {
     const raw = localStorage.getItem(VOLUME_KEY);
     if (raw === null) return 0.3; // ✅ 預設 30%
-    return clamp(raw, 0, 1);
+    return clamp(Number(raw), 0, 1);
   } catch {
     return 0.3;
   }
 }
 
-export function setSavedVolume(volume) {
+export function setSavedVolume(volume: number): void {
   const v = clamp(volume, 0, 1);
   if (bgm) bgm.volume = v;
   try {
@@ -59,7 +59,7 @@ export function getCurrentBgmVolume() {
   return bgm ? bgm.volume : getSavedVolume();
 }
 
-export function setBgmVolumeImmediate(volume) {
+export function setBgmVolumeImmediate(volume: number): void {
   const v = clamp(volume, 0, 1);
   ensureAudio().volume = v;
 }
