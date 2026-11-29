@@ -8,6 +8,16 @@ import {
 } from "@capacitor-community/admob";
 
 const isNative = Capacitor.isNativePlatform();
+const platform = Capacitor.getPlatform();
+const isIOS = platform === "ios";
+
+/**
+ * iOS 需要獨立的 AdMob App ID（同 Android 唔共用）。
+ * 未設定 VITE_ADMOB_IOS_APP_ID 前，iOS 一律停用廣告，
+ * 避免 Google Mobile Ads SDK 以錯誤 App ID 初始化而閃退。
+ */
+const iosAppId = (import.meta.env.VITE_ADMOB_IOS_APP_ID || "").trim();
+const adsEnabled = isNative && (!isIOS || iosAppId.length > 0);
 
 /**
  * 正式版：
@@ -32,7 +42,7 @@ let canRequestAds = false;
 let privacyOptionsRequired = false;
 
 export async function initializeAds() {
-  if (!isNative) return false;
+  if (!isNative || !adsEnabled) return false;
   if (consentChecked) return canRequestAds;
   if (consentRequestInFlight) return consentRequestInFlight;
 
@@ -72,7 +82,7 @@ export async function initializeAds() {
 }
 
 export async function showHomeBanner() {
-  if (!isNative) return;
+  if (!isNative || !adsEnabled) return;
 
   if (!(await initializeAds())) return;
 
@@ -87,17 +97,17 @@ export async function showHomeBanner() {
 }
 
 export async function hideHomeBanner() {
-  if (!isNative) return;
+  if (!isNative || !adsEnabled) return;
   await AdMob.hideBanner();
 }
 
 export async function removeHomeBanner() {
-  if (!isNative) return;
+  if (!isNative || !adsEnabled) return;
   await AdMob.removeBanner();
 }
 
 export async function showRewardedAd() {
-  if (!isNative) {
+  if (!isNative || !adsEnabled) {
     // 瀏覽器測試時模擬成功
     return { rewarded: true, simulated: true };
   }
@@ -121,7 +131,7 @@ export async function showRewardedAd() {
 }
 
 export async function showAdPrivacyOptions() {
-  if (!isNative) return false;
+  if (!isNative || !adsEnabled) return false;
   await initializeAds();
   if (!privacyOptionsRequired) return false;
 
