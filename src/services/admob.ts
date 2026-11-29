@@ -6,18 +6,20 @@ import {
   BannerAdSize,
   MaxAdContentRating,
 } from "@capacitor-community/admob";
+import { ADMOB_IDS, ADMOB_TEST_IDS } from "../data/admobConfig";
 
 const isNative = Capacitor.isNativePlatform();
-const platform = Capacitor.getPlatform();
-const isIOS = platform === "ios";
+const isIOS = Capacitor.getPlatform() === "ios";
 
-/**
- * iOS 需要獨立的 AdMob App ID（同 Android 唔共用）。
- * 未設定 VITE_ADMOB_IOS_APP_ID 前，iOS 一律停用廣告，
- * 避免 Google Mobile Ads SDK 以錯誤 App ID 初始化而閃退。
- */
-const iosAppId = (import.meta.env.VITE_ADMOB_IOS_APP_ID || "").trim();
-const adsEnabled = isNative && (!isIOS || iosAppId.length > 0);
+/** 每平台獨立 App ID 與版位（見 src/data/admobConfig.ts）。 */
+const platformIds = isIOS ? ADMOB_IDS.ios : ADMOB_IDS.android;
+const appId = (isIOS
+  ? import.meta.env.VITE_ADMOB_IOS_APP_ID || platformIds.appId
+  : platformIds.appId
+).trim();
+
+/** iOS 一定要有自己嘅 App ID；缺失即停用廣告，避免 SDK 初始化閃退。 */
+const adsEnabled = isNative && appId.length > 0;
 
 /**
  * 正式版：
@@ -25,15 +27,20 @@ const adsEnabled = isNative && (!isIOS || iosAppId.length > 0);
  * 開發版：
  * .env.development 設 VITE_ADMOB_TESTING=true
  */
-const isTesting = import.meta.env.VITE_ADMOB_TESTING !== "false";
+// 預設用正式版位；只有明確設 VITE_ADMOB_TESTING=true 才用 Google 測試版位
+const isTesting = import.meta.env.VITE_ADMOB_TESTING === "true";
 
-const bannerAdId =
-  import.meta.env.VITE_ADMOB_BANNER_ID ||
-  "ca-app-pub-3940256099942544/6300978111";
+const bannerAdId = isTesting
+  ? ADMOB_TEST_IDS.banner
+  : (isIOS
+      ? import.meta.env.VITE_ADMOB_IOS_BANNER_ID
+      : import.meta.env.VITE_ADMOB_BANNER_ID) || platformIds.banner;
 
-const rewardedAdId =
-  import.meta.env.VITE_ADMOB_REWARDED_ID ||
-  "ca-app-pub-3940256099942544/5224354917";
+const rewardedAdId = isTesting
+  ? ADMOB_TEST_IDS.rewarded
+  : (isIOS
+      ? import.meta.env.VITE_ADMOB_IOS_REWARDED_ID
+      : import.meta.env.VITE_ADMOB_REWARDED_ID) || platformIds.rewarded;
 
 let sdkInitialized = false;
 let consentChecked = false;
