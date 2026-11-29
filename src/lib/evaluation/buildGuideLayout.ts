@@ -45,8 +45,17 @@ export function buildGuideLayout({
   height: number;
 }): GuideLayoutResult {
   const innerPadding = guide.innerPadding || DEFAULT_INNER_PADDING;
-  const maxWidth = Math.max(40, width - innerPadding * 2);
-  const maxHeight = Math.max(40, height - innerPadding * 2);
+
+  // 字級以「直屏」尺寸為基準：用視窗短邊換算，令旋轉與裝置間大小一致
+  const viewportShort = Math.min(
+    typeof window !== "undefined" ? window.innerWidth : width,
+    typeof window !== "undefined" ? window.innerHeight : height
+  );
+  const referenceWidth = Math.max(240, viewportShort - 32); // 卡片左右各 16px
+  const referenceHeight = referenceWidth * 0.62;
+
+  const maxWidth = Math.max(40, referenceWidth - innerPadding * 2);
+  const maxHeight = Math.max(40, referenceHeight - innerPadding * 2);
   const isWord = (text?.length || 0) > 1;
 
   // 已移除塗鴉模式，固定 writing 比例
