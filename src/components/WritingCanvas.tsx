@@ -32,6 +32,8 @@ interface WritingCanvasProps {
   toleranceLevel: string;
   clearSignal: number;
   showStrokeOrder?: boolean;
+  /** 讓畫布填滿父容器高度（練習全屏版面用） */
+  fillHeight?: boolean;
 }
 
 interface CanvasMetrics {
@@ -107,6 +109,7 @@ const WritingCanvas = forwardRef<StrokeCanvasApi, WritingCanvasProps>(
     toleranceLevel,
     clearSignal,
     showStrokeOrder = true,
+    fillHeight = false,
   },
   ref
 ) {
@@ -255,8 +258,12 @@ const WritingCanvas = forwardRef<StrokeCanvasApi, WritingCanvasProps>(
 
     const dpr = window.devicePixelRatio || 1;
     const rect = wrapper.getBoundingClientRect();
-    const cssWidth = Math.max(320, rect.width);
-    const cssHeight = Math.floor(cssWidth * 0.62);
+    const cssWidth = Math.max(240, Math.floor(rect.width));
+    const availableHeight = Math.floor(wrapper.clientHeight);
+    const cssHeight =
+      fillHeight && availableHeight > 80
+        ? availableHeight
+        : Math.floor(cssWidth * 0.62);
 
     canvas.width = Math.floor(cssWidth * dpr);
     canvas.height = Math.floor(cssHeight * dpr);
@@ -268,7 +275,7 @@ const WritingCanvas = forwardRef<StrokeCanvasApi, WritingCanvasProps>(
       cssHeight,
       dpr,
     });
-  }, []);
+  }, [fillHeight]);
 
   const evaluateTracing = useCallback(() => {
     if (!effectiveItem) {

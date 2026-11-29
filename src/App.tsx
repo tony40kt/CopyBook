@@ -7,9 +7,7 @@ import LanguageSelector from "./components/LanguageSelector";
 import GroupSelector from "./components/GroupSelector";
 import LevelMap from "./components/LevelMap";
 import DailyChallengeMap from "./components/DailyChallengeMap";
-import LetterCard from "./components/LetterCard";
-import WritingCanvas from "./components/WritingCanvas";
-import Controls from "./components/Controls";
+import PracticeScreen from "./components/PracticeScreen";
 import SettingsPanel from "./components/SettingsPanel";
 import StarsModal from "./components/StarsModal";
 import HomeBanner from "./components/HomeBanner";
@@ -997,68 +995,25 @@ export default function App() {
     };
 
     return (
-      <main className="app">
-        <section className="stats-card">
-          <strong>每日挑戰：</strong>
-          {activeDailyDate} ｜ <strong>題目：</strong>
-          {daily.title}
-        </section>
-
-        <div className="message-box">{message}</div>
-
-        <div className="practice-container">
-          <Controls
-            practiceMode="writing"
-            onPrev={() => {}}
-            onNext={() => {}}
-            onPronounce={pronounceCurrentText}
-            onClear={clearCanvas}
-            onEncourage={completeDaily}
-            onBackToGroups={() => setView("daily-map")}
-          />
-
-          <div className="practice-main">
-            <LetterCard
-              title="Daily Challenge"
-              text={daily.text}
-              index={1}
-              total={1}
-              unit={daily.unit}
-              language={daily.language}
-              toleranceLabel={toleranceLabel}
-            />
-
-            <div className="writing-canvas-wrapper">
-              <WritingCanvas
-                ref={canvasApiRef}
-                item={daily}
-                practiceMode="writing"
-                brushSize={BRUSH_SIZE}
-                brushColor={brushColor}
-                gridType={gridType}
-                toleranceLevel={toleranceLevel}
-                clearSignal={clearSignal}
-                showStrokeOrder={showStrokeOrder}
-              />
-            </div>
-          </div>
-        </div>
-
-        <section className="controls" style={{ marginTop: 10 }}>
-          <div className="controls-row">
-            <button type="button" className="secondary" onClick={() => setView("daily-map")}>
-              ⬅️ 返回每日地圖
-            </button>
-            <button type="button" className="secondary" onClick={openSettings}>
-              ⚙️ 設定
-            </button>
-            {showTtsFixButton && (
-              <button type="button" className="accent" onClick={handleOpenTtsSettings}>
-                🛠️ 前往系統語音設定
-              </button>
-            )}
-          </div>
-        </section>
+      <>
+        <PracticeScreen
+          item={daily}
+          text={daily.text}
+          index={1}
+          total={1}
+          onBack={() => setView("daily-map")}
+          onOpenSettings={openSettings}
+          onPronounce={pronounceCurrentText}
+          onClear={clearCanvas}
+          onCheck={completeDaily}
+          canvasRef={canvasApiRef}
+          brushSize={BRUSH_SIZE}
+          brushColor={brushColor}
+          gridType={gridType}
+          toleranceLevel={toleranceLevel}
+          clearSignal={clearSignal}
+          showStrokeOrder={showStrokeOrder}
+        />
 
         <StarsModal
           open={scoreModalOpen}
@@ -1074,7 +1029,7 @@ export default function App() {
           }}
           onClose={() => setScoreModalOpen(false)}
         />
-      </main>
+      </>
     );
   }
 
@@ -1082,69 +1037,25 @@ export default function App() {
   if (!current) return null;
 
   return (
-    <main className="app">
-      <section className="stats-card">
-        <strong>關卡：</strong>
-        {currentIndex + 1}/{items.length} ｜ 本次：
-        <strong>{lastStars ? "⭐".repeat(lastStars) + "☆".repeat(3 - lastStars) : "☆☆☆"}</strong>
-        {" ｜ "}
-        模式：<strong>寫字</strong>
-        {" ｜ "}
-        寬容度：<strong>{toleranceLabel}</strong>
-      </section>
-
-      <div className="message-box">{message}</div>
-
-      <div className="practice-container">
-        <Controls
-          practiceMode="writing"
-          onPrev={goPrev}
-          onNext={goNext}
-          onPronounce={pronounceCurrentText}
-          onClear={clearCanvas}
-          onEncourage={encourage}
-          onBackToGroups={goToMap}
-        />
-
-        <div className="practice-main">
-          <LetterCard
-            title={groupTitle}
-            text={current.text}
-            index={currentIndex}
-            total={items.length}
-            unit={current.unit}
-            language={current.language}
-            toleranceLabel={toleranceLabel}
-          />
-
-          <div className="writing-canvas-wrapper">
-            <WritingCanvas
-              ref={canvasApiRef}
-              item={current}
-              practiceMode="writing"
-              brushSize={BRUSH_SIZE}
-              brushColor={brushColor}
-              gridType={gridType}
-              toleranceLevel={toleranceLevel}
-              clearSignal={clearSignal}
-              showStrokeOrder={showStrokeOrder}
-            />
-          </div>
-        </div>
-      </div>
-
-      <section className="controls" style={{ marginTop: 10 }}>
-        <div className="controls-row">
-          <button type="button" className="secondary" onClick={openSettings}>
-            ⚙️ 設定
-          </button>
-          {showTtsFixButton && (
-            <button type="button" className="accent" onClick={handleOpenTtsSettings}>
-              🛠️ 前往系統語音設定
-            </button>
-          )}
-        </div>
-      </section>
+    <>
+      <PracticeScreen
+        item={current}
+        text={current ? current.text : ""}
+        index={currentIndex + 1}
+        total={items.length}
+        onBack={goToMap}
+        onOpenSettings={openSettings}
+        onPronounce={pronounceCurrentText}
+        onClear={clearCanvas}
+        onCheck={encourage}
+        canvasRef={canvasApiRef}
+        brushSize={BRUSH_SIZE}
+        brushColor={brushColor}
+        gridType={gridType}
+        toleranceLevel={toleranceLevel}
+        clearSignal={clearSignal}
+        showStrokeOrder={showStrokeOrder}
+      />
 
       <StarsModal
         open={scoreModalOpen}
@@ -1160,6 +1071,6 @@ export default function App() {
         }}
         onClose={() => setScoreModalOpen(false)}
       />
-    </main>
+    </>
   );
 }
