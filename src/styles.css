@@ -1170,3 +1170,32 @@ select {
   }
 }
 
+
+
+/* 童趣圖示 */
+.practice-emoji {
+  font-size: 22px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.06));
+}
+
+.practice-emoji-lg {
+  font-size: 27px;
+}
+
+.practice-top .practice-icon:first-child {
+  background: #fff3dd;
+}
+
+.practice-top .practice-icon:last-child {
+  background: #e9f1ff;
+}
+
+.practice-actions .practice-round:first-child {
+  background: #e6f6ff;
+}
+
+.practice-actions .practice-round:last-child {
+  background: #ffeaf1;
+}
+
