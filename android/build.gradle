@@ -11,7 +11,7 @@ buildscript {
         classpath 'com.google.gms:google-services:4.4.2'
         
         // ✨ 新增這行：加入支援 Java 21 的 Kotlin 外掛版本
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.1.0"
+        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.3.0"
 
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
