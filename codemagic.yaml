@@ -69,6 +69,10 @@ workflows:
           echo "build=$BUILD_NUM"
           grep -m4 -E "MARKETING_VERSION|CURRENT_PROJECT_VERSION" App.xcodeproj/project.pbxproj
 
+      - name: Update CocoaPods specs
+        script: |
+          pod repo update
+
       - name: Sync Capacitor iOS
         script: |
           npx cap sync ios
