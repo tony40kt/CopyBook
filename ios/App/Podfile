@@ -11,8 +11,6 @@ install! 'cocoapods', :disable_input_output_paths => true
 def capacitor_pods
   pod 'Capacitor', :path => '../../node_modules/@capacitor/ios'
   pod 'CapacitorCordova', :path => '../../node_modules/@capacitor/ios'
-  # AdMob v8 depends on this npm-packaged pod, which is not published to the public Specs repo.
-  pod 'WebViewNativeUIEngine', :podspec => '../../node_modules/@webview-native-ui/engine/WebViewNativeUIEngine.podspec'
   pod 'CapacitorCommunityAdmob', :path => '../../node_modules/@capacitor-community/admob'
   pod 'CapacitorCommunityTextToSpeech', :path => '../../node_modules/@capacitor-community/text-to-speech'
   pod 'CapacitorApp', :path => '../../node_modules/@capacitor/app'
@@ -22,6 +20,8 @@ end
 
 target 'App' do
   capacitor_pods
+  # AdMob v8 docs require registering this npm-local pod outside capacitor_pods.
+  pod 'WebViewNativeUIEngine', :path => '../../node_modules/@webview-native-ui/engine'
   # Add your Pods here
 end
 
