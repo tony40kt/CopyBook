@@ -67,6 +67,12 @@ interface SettingsPanelProps {
   setTtsVolume: (value: number) => void;
   zhVoice: string;
   setZhVoice: (value: string) => void;
+  diagnosticsText: string;
+  diagnosticsStatus: string;
+  onRefreshDiagnostics: () => void;
+  onCopyDiagnostics: () => void;
+  onShareDiagnostics: () => void;
+  onClearDiagnostics: () => void;
 }
 
 export default function SettingsPanel({
@@ -96,6 +102,12 @@ export default function SettingsPanel({
   setTtsVolume,
   zhVoice,
   setZhVoice,
+  diagnosticsText,
+  diagnosticsStatus,
+  onRefreshDiagnostics,
+  onCopyDiagnostics,
+  onShareDiagnostics,
+  onClearDiagnostics,
 }: SettingsPanelProps) {
   const chooseColor = (color: string) => {
     const unlocked = isColorAvailable(color, monetizationEnabled);
@@ -322,6 +334,51 @@ export default function SettingsPanel({
         <p style={{ margin: "8px 0 0", color: "var(--muted)", fontSize: "0.85rem", fontWeight: 600 }}>
           在英文字母練習時顯示每筆的起筆編號、虛線筆順與方向箭嘴。
         </p>
+      </div>
+
+      <div className="settings-block">
+        <h3>iOS 啟動診斷日誌</h3>
+        <p style={{ margin: "0 0 8px", color: "var(--muted)", fontSize: "0.85rem", fontWeight: 600 }}>
+          僅存放在本機，不會自動上傳。內容已盡量去識別化（不含輸入內容、金鑰、完整 URL）。
+          注意：像 SIGKILL、watchdog、native fatal signal 或啟動前崩潰，未必能安全在 app 內攔截。
+        </p>
+
+        <div className="controls-row" style={{ marginBottom: 8 }}>
+          <button type="button" className="secondary" onClick={onRefreshDiagnostics}>
+            🔄 重新讀取
+          </button>
+          <button type="button" className="secondary" onClick={onShareDiagnostics}>
+            📤 分享日誌
+          </button>
+          <button type="button" className="secondary" onClick={onCopyDiagnostics}>
+            📋 複製日誌
+          </button>
+        </div>
+
+        <p style={{ margin: "0 0 8px", fontSize: "0.85rem", fontWeight: 700 }}>{diagnosticsStatus}</p>
+
+        <textarea
+          readOnly
+          value={diagnosticsText}
+          style={{
+            width: "100%",
+            minHeight: 180,
+            resize: "vertical",
+            borderRadius: 8,
+            border: "1px solid rgba(255,255,255,0.2)",
+            padding: 10,
+            fontSize: "0.78rem",
+            fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+            background: "rgba(0,0,0,0.12)",
+            color: "inherit",
+          }}
+        />
+
+        <div className="controls-row" style={{ marginTop: 8 }}>
+          <button type="button" className="secondary" onClick={onClearDiagnostics}>
+            🗑️ 清除診斷日誌
+          </button>
+        </div>
       </div>
 
       <div className="settings-block danger-zone">

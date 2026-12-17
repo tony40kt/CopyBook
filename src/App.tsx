@@ -55,6 +55,14 @@ import {
   markDailyDone,
 } from "./services/dailyChallengeState";
 import { MONETIZATION_ENABLED } from "./config/diagnosticBuild";
+import {
+  clearJsDiagnostics,
+  clearNativeIosDiagnostics,
+  copyDiagnosticsToClipboard,
+  getCombinedDiagnosticsText,
+  logBreadcrumb,
+  shareDiagnosticsText,
+} from "./services/startupDiagnostics";
 
 import "./styles.css";
 
@@ -173,10 +181,41 @@ export default function App() {
 
   // 顯示訊息（每個動作的狀態提示）。
   const [message, setMessage] = useState("準備好了就開始練習吧！");
+  const [diagnosticsText, setDiagnosticsText] = useState("");
+  const [diagnosticsStatus, setDiagnosticsStatus] = useState("尚未讀取診斷日誌");
 
   // 權益版本：購買、廣告解鎖、兌換碼或還原購買後遞增，觸發畫面重新讀取。
   const { version: entitlementsVersion, refresh: refreshEntitlements } =
     useEntitlements();
+
+  useEffect(() => {
+    logBreadcrumb("js.app", "mounted");
+  }, []);
+
+  useEffect(() => {
+    if (view !== "settings") return;
+
+    let cancelled = false;
+    setDiagnosticsStatus("讀取中...");
+    void getCombinedDiagnosticsText()
+      .then((text) => {
+        if (cancelled) return;
+        setDiagnosticsText(text);
+        setDiagnosticsStatus("已更新診斷日誌");
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        setDiagnosticsStatus("讀取失敗");
+        logBreadcrumb("js.diagnostics", "view_refresh_failed", {
+          level: "error",
+          message: error instanceof Error ? error.message : String(error),
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [view]);
 
   /**
    * 建立關卡與練習模式組合成的進度索引鍵。
@@ -796,6 +835,65 @@ export default function App() {
     }
   };
 
+  const refreshDiagnostics = async () => {
+    setDiagnosticsStatus("讀取中...");
+    try {
+      const text = await getCombinedDiagnosticsText();
+      setDiagnosticsText(text);
+      setDiagnosticsStatus("已更新診斷日誌");
+      logBreadcrumb("js.diagnostics", "view_refreshed");
+    } catch (error) {
+      setDiagnosticsStatus("讀取失敗");
+      logBreadcrumb("js.diagnostics", "view_refresh_failed", {
+        level: "error",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  };
+
+  const copyDiagnostics = async () => {
+    const text = diagnosticsText || (await getCombinedDiagnosticsText());
+    const copied = await copyDiagnosticsToClipboard(text);
+    if (copied) {
+      setDiagnosticsText(text);
+      setDiagnosticsStatus("已複製到剪貼簿");
+      setMessage("診斷日誌已複製，可直接貼給開發者。 ");
+      logBreadcrumb("js.diagnostics", "copied");
+      return;
+    }
+    setDiagnosticsStatus("複製失敗");
+    setMessage("複製失敗，請稍後再試。");
+    logBreadcrumb("js.diagnostics", "copy_failed", { level: "error" });
+  };
+
+  const shareDiagnostics = async () => {
+    const text = diagnosticsText || (await getCombinedDiagnosticsText());
+    const shared = await shareDiagnosticsText(text);
+    if (shared) {
+      setDiagnosticsText(text);
+      setDiagnosticsStatus("已開啟分享面板");
+      logBreadcrumb("js.diagnostics", "share_sheet_opened");
+      return;
+    }
+    setDiagnosticsStatus("此裝置不支援分享面板，請改用複製");
+    setMessage("此裝置不支援分享面板，請用「複製診斷日誌」。");
+    logBreadcrumb("js.diagnostics", "share_unavailable", { level: "warn" });
+  };
+
+  const clearDiagnostics = async () => {
+    const confirmed = window.confirm(
+      "確定要清除診斷日誌嗎？\n\n這會刪除目前裝置上的啟動診斷記錄，無法復原。"
+    );
+    if (!confirmed) return;
+
+    clearJsDiagnostics();
+    await clearNativeIosDiagnostics();
+
+    setDiagnosticsText("");
+    setDiagnosticsStatus("已清除診斷日誌");
+    setMessage("診斷日誌已清除。");
+  };
+
   /** 經使用者確認後清除練習星星與完成數，但保留購買及廣告解鎖權限。 */
   const resetProgress = () => {
     const confirmed = window.confirm(
@@ -850,6 +948,12 @@ export default function App() {
           setTtsVolume={setTtsVolume}
           zhVoice={zhVoice}
           setZhVoice={setZhVoice}
+          diagnosticsText={diagnosticsText}
+          diagnosticsStatus={diagnosticsStatus}
+          onRefreshDiagnostics={refreshDiagnostics}
+          onCopyDiagnostics={copyDiagnostics}
+          onShareDiagnostics={shareDiagnostics}
+          onClearDiagnostics={clearDiagnostics}
         />
       </main>
     );
