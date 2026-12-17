@@ -15,6 +15,7 @@ interface LevelMapProps {
   currentIndex: number;
   starsByLevel: Record<string, number>;
   defaultPracticeMode: string;
+  monetizationEnabled?: boolean;
   onSelectLevel: (index: number) => void;
   onBackToGroups: () => void;
 }
@@ -25,6 +26,7 @@ export default function LevelMap({
   currentIndex,
   starsByLevel,
   defaultPracticeMode,
+  monetizationEnabled = true,
   onSelectLevel,
   onBackToGroups,
 }: LevelMapProps) {
@@ -119,9 +121,11 @@ export default function LevelMap({
       </div>
 
       <div className="map-legend">
-        <span>
-          未解鎖關卡可以觀看一次獎勵廣告解鎖。
-        </span>
+        {monetizationEnabled ? (
+          <span>未解鎖關卡可以觀看一次獎勵廣告解鎖。</span>
+        ) : (
+          <span>診斷版：已停用廣告與付費，課程關卡皆可直接練習。</span>
+        )}
       </div>
 
       <div className="selector-actions">

@@ -6,7 +6,8 @@ interface GroupSelectorProps {
   getUnlockRequirementsProgress: (group: any) => any[];
   onBack: () => void;
   onPickGroup: (id: string) => void;
-  onRequestPurchase: (productId: string) => void;
+  onRequestPurchase?: (productId: string) => void;
+  monetizationEnabled?: boolean;
 }
 
 export default function GroupSelector({
@@ -18,6 +19,7 @@ export default function GroupSelector({
   onBack,
   onPickGroup,
   onRequestPurchase,
+  monetizationEnabled = true,
 }: GroupSelectorProps) {
   return (
     <section className="selector-card">
@@ -99,25 +101,25 @@ export default function GroupSelector({
                     </div>
                   )}
 
-                  <div className="group-purchase-actions">
-                    <button
-                      type="button"
-                      className="accent"
-                      onClick={() => onRequestPurchase?.
-                  (`copybook_course_${group.id}`)}
-                    >
-                      💳 付費解鎖本課程
-                    </button>
+                  {monetizationEnabled && (
+                    <div className="group-purchase-actions">
+                      <button
+                        type="button"
+                        className="accent"
+                        onClick={() => onRequestPurchase?.(`copybook_course_${group.id}`)}
+                      >
+                        💳 付費解鎖本課程
+                      </button>
 
-                    <button
-                      type="button"
-                      className="accent secondary-buy-all"
-                      onClick={() => onRequestPurchase?.
-                  ("copybook_premium_all")}
-                    >
-                      ⭐ 付費解鎖全課程
-                    </button>
-                  </div>
+                      <button
+                        type="button"
+                        className="accent secondary-buy-all"
+                        onClick={() => onRequestPurchase?.("copybook_premium_all")}
+                      >
+                        ⭐ 付費解鎖全課程
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

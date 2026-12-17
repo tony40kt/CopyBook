@@ -1,0 +1,2 @@
+export const DIAGNOSTIC_BUILD = true;
+export const MONETIZATION_ENABLED = !DIAGNOSTIC_BUILD;

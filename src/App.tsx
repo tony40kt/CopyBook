@@ -54,6 +54,7 @@ import {
   setDailyAdUnlocked,
   markDailyDone,
 } from "./services/dailyChallengeState";
+import { MONETIZATION_ENABLED } from "./config/diagnosticBuild";
 
 import "./styles.css";
 
@@ -222,26 +223,31 @@ export default function App() {
     }
 
     if (status === "past_locked") {
-      const ok = window.confirm(
-        "這天已過期且你未挑戰過。\n觀看一次完整獎勵廣告可解鎖該日題目。\n\n要繼續嗎？"
-      );
-      if (!ok) return;
-
-      try {
-        setMessage("正在載入廣告，請稍候……");
-        const ad = await showRewardedAd();
-
-        if (!ad?.rewarded) {
-          setMessage("需要完整觀看廣告才能解鎖。");
-          return;
-        }
-
+      if (!MONETIZATION_ENABLED) {
         setDailyAdUnlocked(dateStr, true);
         setMessage(`${dateStr} 已補解鎖，開始挑戰！`);
-      } catch (e) {
-        console.error("每日挑戰解鎖失敗：", e);
-        setMessage("廣告載入失敗，請稍後再試。");
-        return;
+      } else {
+        const ok = window.confirm(
+          "這天已過期且你未挑戰過。\n觀看一次完整獎勵廣告可解鎖該日題目。\n\n要繼續嗎？"
+        );
+        if (!ok) return;
+
+        try {
+          setMessage("正在載入廣告，請稍候……");
+          const ad = await showRewardedAd();
+
+          if (!ad?.rewarded) {
+            setMessage("需要完整觀看廣告才能解鎖。");
+            return;
+          }
+
+          setDailyAdUnlocked(dateStr, true);
+          setMessage(`${dateStr} 已補解鎖，開始挑戰！`);
+        } catch (e) {
+          console.error("每日挑戰解鎖失敗：", e);
+          setMessage("廣告載入失敗，請稍後再試。");
+          return;
+        }
       }
     }
 
@@ -340,6 +346,7 @@ export default function App() {
    */
   const isGroupUnlocked = (group: any) => {
     if (!group) return false;
+    if (!MONETIZATION_ENABLED) return true;
     if (hasPurchasedProduct(PRODUCT_IDS.PREMIUM_ALL)) return true;
     if (hasPurchasedProduct(`copybook_course_${group.id}`)) return true;
     if (!group.unlock || group.unlock.type === "none") return true;
@@ -371,7 +378,7 @@ export default function App() {
 
   /** 取得分類鎖定提示；已解鎖時回傳空字串。 */
   const getGroupLockReason = (group: any) => {
-    if (!group) return "";
+    if (!group || !MONETIZATION_ENABLED) return "";
     if (hasPurchasedProduct(PRODUCT_IDS.PREMIUM_ALL)) return "";
     if (hasPurchasedProduct(`copybook_course_${group.id}`)) return "";
     return group.unlock?.description || "";
@@ -386,6 +393,7 @@ export default function App() {
     const level = items[index];
     if (!level) return false;
 
+    if (!MONETIZATION_ENABLED) return true;
     if (hasPurchasedProduct(PRODUCT_IDS.PREMIUM_ALL)) return true;
     if (currentGroup && hasPurchasedProduct(`copybook_course_${currentGroup.id}`)) {
       return true;
@@ -440,6 +448,14 @@ export default function App() {
    * @param {string} color 欲使用或解鎖的 CSS 顏色值。
    */
   const requestUnlockColor = async (color: string) => {
+    if (!MONETIZATION_ENABLED) {
+      unlockColor(color);
+      setBrushColor(color);
+      refreshEntitlements();
+      setMessage("診斷版已停用廣告與付費，顏色直接可用。");
+      return;
+    }
+
     if (isColorUnlocked(color)) {
       setBrushColor(color);
       return;
@@ -474,6 +490,11 @@ export default function App() {
    * @param {string} productId 商店商品 ID。
    */
   const requestPurchase = async (productId: string) => {
+    if (!MONETIZATION_ENABLED) {
+      setMessage("Diagnostic build 已停用付費購買功能。");
+      return;
+    }
+
     try {
       setMessage("正在開啟 Google Play 購買視窗……");
       const result = await purchaseProduct(productId);
@@ -506,6 +527,11 @@ export default function App() {
 
   /** 向商店還原既有購買項目，成功後刷新權限畫面。 */
   const handleRestorePurchases = async () => {
+    if (!MONETIZATION_ENABLED) {
+      setMessage("Diagnostic build 已停用恢復購買功能。");
+      return;
+    }
+
     try {
       setMessage("正在恢復購買……");
       const result = await restorePurchases();
@@ -520,6 +546,11 @@ export default function App() {
 
   /** 顯示 AdMob 依法要求的隱私選項；非適用地區會提供明確回饋。 */
   const handleOpenPrivacyOptions = async () => {
+    if (!MONETIZATION_ENABLED) {
+      setMessage("Diagnostic build 已停用廣告，無需調整廣告隱私選項。");
+      return;
+    }
+
     try {
       const available = await showAdPrivacyOptions();
       setMessage(
@@ -567,27 +598,32 @@ export default function App() {
 
     // 未解鎖的關卡只有在使用者確認並完整觀看獎勵廣告後才能進入。
     if (!isLevelUnlocked(index)) {
-      const confirmed = window.confirm(
-        "這一關尚未解鎖。\n\n觀看一次完整獎勵廣告即可永久解鎖此關。\n\n要繼續嗎？"
-      );
-      if (!confirmed) return;
-
-      try {
-        setMessage("正在載入廣告，請稍候……");
-        const result = await showRewardedAd();
-
-        if (!result?.rewarded) {
-          setMessage("需要完整觀看廣告才能解鎖此關。");
-          return;
-        }
-
+      if (!MONETIZATION_ENABLED) {
         unlockLevelByAd(selectedLevel.id);
         refreshEntitlements();
-        setMessage("關卡已永久解鎖！");
-      } catch (error) {
-        console.error("解鎖關卡失敗：", error);
-        setMessage("廣告目前無法載入，請稍後再試。");
-        return;
+      } else {
+        const confirmed = window.confirm(
+          "這一關尚未解鎖。\n\n觀看一次完整獎勵廣告即可永久解鎖此關。\n\n要繼續嗎？"
+        );
+        if (!confirmed) return;
+
+        try {
+          setMessage("正在載入廣告，請稍候……");
+          const result = await showRewardedAd();
+
+          if (!result?.rewarded) {
+            setMessage("需要完整觀看廣告才能解鎖此關。");
+            return;
+          }
+
+          unlockLevelByAd(selectedLevel.id);
+          refreshEntitlements();
+          setMessage("關卡已永久解鎖！");
+        } catch (error) {
+          console.error("解鎖關卡失敗：", error);
+          setMessage("廣告目前無法載入，請稍後再試。");
+          return;
+        }
       }
     }
 
@@ -795,6 +831,7 @@ export default function App() {
           onRestorePurchases={handleRestorePurchases}
           onOpenPrivacyOptions={handleOpenPrivacyOptions}
           onRedeemCode={handleRedeemCode}
+          monetizationEnabled={MONETIZATION_ENABLED}
           gridType={gridType}
           setGridType={setGridType}
           toleranceLevel={toleranceLevel}
@@ -858,6 +895,7 @@ export default function App() {
           onBack={backToHome}
           onPickGroup={toGroup}
           onRequestPurchase={requestPurchase}
+          monetizationEnabled={MONETIZATION_ENABLED}
         />
 
         <section className="controls" style={{ marginTop: 12 }}>
@@ -895,6 +933,7 @@ export default function App() {
           currentIndex={currentIndex}
           starsByLevel={starsByLevel}
           defaultPracticeMode={defaultPracticeMode}
+          monetizationEnabled={MONETIZATION_ENABLED}
           onSelectLevel={pickLevelFromMap}
           onBackToGroups={backToGroups}
         />
@@ -905,13 +944,15 @@ export default function App() {
               ⚙️ 設定
             </button>
 
-            <button
-              type="button"
-              className="accent"
-              onClick={() => requestPurchase(`copybook_course_${groupId}`)}
-            >
-              💳 解鎖本課程
-            </button>
+            {MONETIZATION_ENABLED && (
+              <button
+                type="button"
+                className="accent"
+                onClick={() => requestPurchase(`copybook_course_${groupId}`)}
+              >
+                💳 解鎖本課程
+              </button>
+            )}
           </div>
         </section>
       </HomePageWithBanner>

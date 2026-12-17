@@ -22,7 +22,8 @@ const COLOR_NAMES = {
   "#ec407a": "粉紅色",
 };
 
-function isColorAvailable(color: string): boolean {
+function isColorAvailable(color: string, monetizationEnabled = true): boolean {
+  if (!monetizationEnabled) return true;
   if (FREE_COLORS.includes(color)) return true;
 
   try {
@@ -47,6 +48,7 @@ interface SettingsPanelProps {
   onRestorePurchases: () => void;
   onOpenPrivacyOptions: () => void;
   onRedeemCode: (code: string) => void;
+  monetizationEnabled?: boolean;
   gridType: string;
   setGridType: (gridType: string) => void;
   toleranceLevel: string;
@@ -75,6 +77,7 @@ export default function SettingsPanel({
   onRestorePurchases,
   onOpenPrivacyOptions,
   onRedeemCode,
+  monetizationEnabled = true,
   gridType,
   setGridType,
   toleranceLevel,
@@ -95,7 +98,7 @@ export default function SettingsPanel({
   setZhVoice,
 }: SettingsPanelProps) {
   const chooseColor = (color: string) => {
-    const unlocked = isColorAvailable(color);
+    const unlocked = isColorAvailable(color, monetizationEnabled);
     if (unlocked) {
       setBrushColor?.(color);
       return;
@@ -117,7 +120,7 @@ export default function SettingsPanel({
         <h3>筆色</h3>
         <div className="color-grid">
           {COLOR_OPTIONS.map((color) => {
-            const unlocked = isColorAvailable(color);
+            const unlocked = isColorAvailable(color, monetizationEnabled);
             return (
               <button
                 key={color}
@@ -139,45 +142,51 @@ export default function SettingsPanel({
           })}
         </div>
 
-        <div className="controls-row" style={{ marginTop: 10 }}>
-          <button type="button" className="accent" onClick={onPurchaseAllColors}>
-            💳 永久解鎖全部顏色
-          </button>
-          <button type="button" className="secondary" onClick={onRestorePurchases}>
-            ♻️ 恢復購買
-          </button>
-        </div>
+        {monetizationEnabled && (
+          <div className="controls-row" style={{ marginTop: 10 }}>
+            <button type="button" className="accent" onClick={onPurchaseAllColors}>
+              💳 永久解鎖全部顏色
+            </button>
+            <button type="button" className="secondary" onClick={onRestorePurchases}>
+              ♻️ 恢復購買
+            </button>
+          </div>
+        )}
       </div>
 
-      <div className="settings-block">
-        <h3>優惠碼</h3>
-        <div className="controls-row">
-          <button type="button" className="accent" onClick={askRedeem}>
-            🎟️ 輸入優惠碼
-          </button>
-        </div>
-      </div>
+      {monetizationEnabled && (
+        <>
+          <div className="settings-block">
+            <h3>優惠碼</h3>
+            <div className="controls-row">
+              <button type="button" className="accent" onClick={askRedeem}>
+                🎟️ 輸入優惠碼
+              </button>
+            </div>
+          </div>
 
-      <div className="settings-block">
-        <h3>隱私權與廣告</h3>
-        <div className="controls-row">
-          <a
-            className="secondary privacy-policy-link"
-            href="https://github.com/tony40kt/CopyBook/blob/main/privacy.md"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            🔒 查看隱私權政策
-          </a>
-          <button
-            type="button"
-            className="secondary"
-            onClick={onOpenPrivacyOptions}
-          >
-            廣告隱私選項
-          </button>
-        </div>
-      </div>
+          <div className="settings-block">
+            <h3>隱私權與廣告</h3>
+            <div className="controls-row">
+              <a
+                className="secondary privacy-policy-link"
+                href="https://github.com/tony40kt/CopyBook/blob/main/privacy.md"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                🔒 查看隱私權政策
+              </a>
+              <button
+                type="button"
+                className="secondary"
+                onClick={onOpenPrivacyOptions}
+              >
+                廣告隱私選項
+              </button>
+            </div>
+          </div>
+        </>
+      )}
 
       <div className="settings-block">
         <h3>背景音樂</h3>

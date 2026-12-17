@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { MONETIZATION_ENABLED } from "../config/diagnosticBuild";
 import {
   initializeAds,
   removeHomeBanner,
@@ -7,6 +8,8 @@ import {
 
 export default function HomeBanner() {
   useEffect(() => {
+    if (!MONETIZATION_ENABLED) return;
+
     let active = true;
 
     async function startBanner() {
@@ -28,6 +31,8 @@ export default function HomeBanner() {
       removeHomeBanner().catch(() => {});
     };
   }, []);
+
+  if (!MONETIZATION_ENABLED) return null;
 
   return <div className="home-banner-space" aria-label="廣告" />;
 }
